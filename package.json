@@ -1,0 +1,17 @@
+{
+  "name": "senda-servidor-salas",
+  "version": "1.0.0",
+  "description": "Servidor de salas online de La Senda del Ingeniero (WebSocket, protocolo v1)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

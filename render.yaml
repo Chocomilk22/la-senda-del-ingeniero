@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: senda-salas
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: ORIGINS
+        value: https://lustrous-brigadeiros-4b168c.netlify.app
+      - key: STATIC_DIR
+        value: public
