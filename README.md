@@ -8,7 +8,7 @@ Aventura 3D de mundo abierto que se juega en el navegador, inspirada en la vida 
 
 ## Jugar
 
-- **En línea:** [la senda del ingeniero](https://claude.ai/artifact/Xc1wxwkHnFvbRcyKS9jnWT)
+- **En línea:** [la senda del ingeniero](https://lustrous-brigadeiros-4b168c.netlify.app)
 
 ## Qué tiene
 
