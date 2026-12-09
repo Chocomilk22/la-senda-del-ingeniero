@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="icon" href="data:,">
+<title>La Senda del Ingeniero · UE5 Web</title>
+<style>
+html,body{margin:0;height:100%;background:#07070f;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:960px;height:540px;background:#000;box-shadow:0 0 80px rgba(120,80,255,.3);cursor:grab;border-radius:6px;overflow:hidden}
+#stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#load{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#1c1440,#05040c 70%);color:#bcd4ff;transition:opacity .5s ease}
+#load.out{opacity:0;pointer-events:none}
+#load h1{margin:0;font:700 clamp(18px,4vw,34px) Georgia,serif;color:#ffd84a;letter-spacing:.06em;text-shadow:0 0 24px rgba(255,200,80,.4)}
+.tg,#lg{position:relative;width:64px;height:64px}
+.tg i,.tg b{position:absolute;inset:0;border-radius:50%;will-change:transform}
+.tg i:nth-child(1){border:3px solid transparent;border-top-color:#ffd84a;border-right-color:rgba(255,216,74,.35);animation:lspin 1.1s linear infinite}
+.tg i:nth-child(2){inset:11px;border:2px solid transparent;border-bottom-color:#5ad8ff;border-left-color:rgba(90,216,255,.35);animation:lspin 1.7s linear infinite reverse}
+.tg b{inset:25px;background:radial-gradient(circle,#fff6c8,#ffb84a 55%,rgba(255,184,74,0) 72%);animation:lpulse 1.2s ease-in-out infinite}
+@keyframes lspin{to{transform:rotate(360deg)}}
+@keyframes lpulse{0%,100%{transform:scale(.75);opacity:.65}50%{transform:scale(1.1);opacity:1}}
+#lb{position:relative;width:min(60%,320px);height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+#lf{height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease-out;will-change:transform;background:linear-gradient(90deg,#ffb84a,#ffe27a)}
+#lsh{position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.35),rgba(255,255,255,0));animation:lsh 1.3s linear infinite;will-change:transform}
+@keyframes lsh{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+#trf{position:absolute;inset:0;z-index:4;background:#05040c;opacity:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .22s ease}
+#trf.on{opacity:1;pointer-events:auto}
+#trf.fast{transition:none}
+#trf .tg{width:46px;height:46px}
+#trf .tg i:nth-child(2){inset:8px}
+#trf .tg b{inset:17px}
+#trf .tt{color:#cfd8ff;font:600 12px "Segoe UI",Arial,sans-serif;letter-spacing:.14em;opacity:.75}
+#lt{font-size:13px;opacity:.8}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage" tabindex="-1" style="outline:none"><canvas id="g" width="960" height="540"></canvas><canvas id="c" width="960" height="540"></canvas>
+<div id="load"><div class="tg" id="lg"><i></i><i></i><b></b></div><h1>LA SENDA DEL INGENIERO</h1><div id="lb"><div id="lf"></div><div id="lsh"></div></div><div id="lt">Cargando texturas, iluminación HDRI y personajes…</div></div></div></div>
+<script src="lib/three.bundle.js"></script>
+<script>
+(function(){var f=document.getElementById('lf'),t=setInterval(function(){if(typeof R3==='undefined')return;f.style.transform='scaleX('+Math.min(1,R3.prog).toFixed(3)+')';if(R3.ready)clearInterval(t)},100)})();
+</script>
+<script src="game.js"></script>
+</body>
+</html>

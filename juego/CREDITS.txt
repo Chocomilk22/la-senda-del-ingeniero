@@ -1,0 +1,9 @@
+La Senda del Ingeniero · Edición web "estilo UE5" (Three.js r187)
+
+Motor de render: three.js — MIT License (https://threejs.org)
+Cielos HDRI: Poly Haven — CC0 (forest_slope, kiara_1_dawn, dikhololo_night, st_fagans_interior, empty_warehouse_01, venice_sunset, potsdamer_platz)
+Personajes animados: Soldier.glb y RobotExpressive.glb — ejemplos oficiales de three.js (Mixamo / Tomás Laulhé, CC0)
+Aves: Parrot.glb y Stork.glb — ejemplos de three.js (mirada.com, CC BY)
+Espada rúnica, texturas de roca, tierra, arena, empedrado y cielo estrellado, sprite de fuego, normal de hierba: BabylonJS Assets — CC BY 4.0
+Texturas de agua, cáusticas, destellos y madera/ladrillo/suelo: ejemplos de three.js
+Historia, niveles y diseño del juego: autor original.

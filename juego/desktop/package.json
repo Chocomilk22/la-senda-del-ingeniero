@@ -1,0 +1,9 @@
+{
+  "name": "la-senda-del-ingeniero",
+  "productName": "La Senda del Ingeniero",
+  "version": "3.14.0",
+  "description": "La Senda del Ingeniero · aventura 3D (versión de escritorio)",
+  "author": "David Villacres",
+  "license": "UNLICENSED",
+  "main": "main.js"
+}

@@ -1,0 +1,342 @@
+{
+  "schema": "https://example.org/game-signature/v1",
+  "signature_manifest": {
+    "manifest_id": "CHOCO-GAME-2026-0001",
+    "manifest_version": "1.0.0",
+    "status": "SIGNED",
+    "created_at_utc": "2026-12-09T14:44:17+00:00",
+    "description": "Developer identity and build-integrity manifest for a video game."
+  },
+  "developer": {
+    "display_name": "David Villacres",
+    "organization": null,
+    "contact": null,
+    "website": null
+  },
+  "game": {
+    "title": "La Senda del Ingeniero",
+    "version": "3.14.0",
+    "build": "20261209.1444",
+    "release_channel": "web",
+    "platforms": [
+      "web",
+      "iPadOS Safari"
+    ],
+    "technology": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "WebGL 2",
+      "three.js r187",
+      "Web Audio",
+      "Web Speech",
+      "WebCrypto",
+      "Claude room (multijugador online)"
+    ],
+    "entry_point": "index.html"
+  },
+  "ownership": {
+    "copyright": "© 2026 David Villacres. All rights reserved.",
+    "license": "proprietary",
+    "third_party_assets": [
+      {
+        "name": "three.js r187",
+        "use": "motor de render",
+        "license": "MIT",
+        "source": "https://threejs.org"
+      },
+      {
+        "name": "HDRI Poly Haven (forest_slope, kiara_1_dawn, dikhololo_night, st_fagans_interior, empty_warehouse_01, venice_sunset, potsdamer_platz)",
+        "use": "cielos e iluminación",
+        "license": "CC0",
+        "source": "https://polyhaven.com"
+      },
+      {
+        "name": "Soldier.glb, RobotExpressive.glb",
+        "use": "personajes animados",
+        "license": "CC0 (ejemplos de three.js)",
+        "source": "https://github.com/mrdoob/three.js"
+      },
+      {
+        "name": "Parrot.glb, Stork.glb (mirada.com)",
+        "use": "aves",
+        "license": "CC BY",
+        "source": "https://github.com/mrdoob/three.js"
+      },
+      {
+        "name": "BabylonJS Assets (espada, texturas de roca, tierra, arena, empedrado, cielo estrellado, fuego, normal de hierba)",
+        "use": "texturas y modelo",
+        "license": "CC BY 4.0",
+        "source": "https://github.com/BabylonJS/Assets"
+      },
+      {
+        "name": "Texturas de agua, cáusticas, destellos, madera, ladrillo y suelo",
+        "use": "materiales",
+        "license": "MIT (ejemplos de three.js)",
+        "source": "https://github.com/mrdoob/three.js"
+      }
+    ],
+    "notes": "Los recursos de terceros conservan sus licencias; los CC BY requieren atribución (ver CREDITS.txt)."
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "hash_scope": "todos los archivos publicados del juego (excepto este manifiesto)",
+    "files": [
+      {
+        "path": "index.html",
+        "sha256": "4145a9713d0884fa662a7ab118ddcb40bf928321f55b7fdd430dd7052bf77e50",
+        "bytes": 3651
+      },
+      {
+        "path": "game.js",
+        "sha256": "a8638e2be12db4c7fb194157fdce27f7f929d1e889b0045618c15d8eaf9acf2a",
+        "bytes": 808121
+      },
+      {
+        "path": "lib/three.bundle.js",
+        "sha256": "5c0c6c775f93cf9245dca9146b2a20b1701ba4a9a11b912a2328d1954d894e35",
+        "bytes": 926081
+      },
+      {
+        "path": "CREDITS.txt",
+        "sha256": "7c0fc26e4da38f77b001f0498b802c66d8c0ed3498a9c4c7389eabebbc8ccb7b",
+        "bytes": 764
+      },
+      {
+        "path": "assets/voces.json",
+        "sha256": "9ea55d26e26cd42e9b0c68fcfb26ac1ea7f3e9b1a74136b9a9d12d3331e9828b",
+        "bytes": 14
+      },
+      {
+        "path": "assets/fx/cloud.png",
+        "sha256": "76af750145dbbd44c4c19bad00183563741c839022e4859ddde2beb439f7a407",
+        "bytes": 58580
+      },
+      {
+        "path": "assets/fx/fire.png",
+        "sha256": "1537bd2d4250352fe7357dd9be1f2094a5be54fdd95f71313f8848f13c5d48a7",
+        "bytes": 254539
+      },
+      {
+        "path": "assets/fx/flare0.png",
+        "sha256": "5266c28e6597607f5646801469a7a08f98b4eddd358cef1824745698671802b8",
+        "bytes": 65361
+      },
+      {
+        "path": "assets/fx/flare3.png",
+        "sha256": "2be5f422f4d6edec88e8ef57289ad366c95b4af6cc7c46eecedcaa5c3a0800e2",
+        "bytes": 3112
+      },
+      {
+        "path": "assets/fx/smoke.png",
+        "sha256": "5aea83f8a18432cf08bb8e5e61525a2eb888fa21d5e44eb51ad7342d3eac3ecc",
+        "bytes": 91231
+      },
+      {
+        "path": "assets/fx/spark.png",
+        "sha256": "2f5195c64dbf2216fa5b9ac8d334536dca11bf04fedeac4ffd68d94e0bfefb91",
+        "bytes": 1608
+      },
+      {
+        "path": "assets/tex/brick_b.jpg",
+        "sha256": "753649ab72c8fc5a8fa2d41b229c658fce521826002deeee0ab17c1e3fabbd8f",
+        "bytes": 322554
+      },
+      {
+        "path": "assets/tex/brick_d.jpg",
+        "sha256": "72ae94efac70a40277926c57ded43dff8df655d700b15dbc55cf0c532861ecf0",
+        "bytes": 415552
+      },
+      {
+        "path": "assets/tex/caustic.jpg",
+        "sha256": "79c32285c5a876716c4d39ddb01d3d4ac949ded1e73e401e48a8620af2b2331a",
+        "bytes": 79046
+      },
+      {
+        "path": "assets/tex/cobble.jpg",
+        "sha256": "7591c4f07d4ba35b8e2fd5994835e6aaf7dc1ccc2994085f3b7a0a0e29a15247",
+        "bytes": 94306
+      },
+      {
+        "path": "assets/tex/cobble_n.jpg",
+        "sha256": "78c190a928f5c472a3a0047866748ea04bb4b9032656418f803f7d128a1029e7",
+        "bytes": 110199
+      },
+      {
+        "path": "assets/tex/dirt.jpg",
+        "sha256": "18dafef9e60802aca48cc65ad71b648390095d7b5fdf2f67b2bcb9d32370b0bf",
+        "bytes": 413035
+      },
+      {
+        "path": "assets/tex/floor_d.jpg",
+        "sha256": "d7547036c6221a840b80ce11138dc2c1a26df2630419217234c479b00e50a119",
+        "bytes": 119418
+      },
+      {
+        "path": "assets/tex/floor_n.jpg",
+        "sha256": "4fd83ccadaa88575fe871eef2cb12447193958619c67ff7635d037aee2bd77a1",
+        "bytes": 295443
+      },
+      {
+        "path": "assets/tex/grass.jpg",
+        "sha256": "823793e4dd50e3298ff24092fe3bf9b7a1c91bc6db294bd2a3507e94ccb20b3d",
+        "bytes": 663967
+      },
+      {
+        "path": "assets/tex/grass_n.jpg",
+        "sha256": "321d6e5afb7ed301b1ce7a7c3f973d10c48b29197e5569bb73c71ab5d7ddbff5",
+        "bytes": 31128
+      },
+      {
+        "path": "assets/tex/ground_d.jpg",
+        "sha256": "1553fdd455a2e20088ecf21ca94099d4e3c532d4d99e7430bc8d2300200637ef",
+        "bytes": 293314
+      },
+      {
+        "path": "assets/tex/ground_n.jpg",
+        "sha256": "b335263d3b9072d447ecde3ee2c02c1d2cdf0438279754ce03df38593320596f",
+        "bytes": 607674
+      },
+      {
+        "path": "assets/tex/rock_d.jpg",
+        "sha256": "e7d70f0fc931caf8e829b291a394e590f5b7d492ddd1e53639a1497d4b22e010",
+        "bytes": 419504
+      },
+      {
+        "path": "assets/tex/rock_n.jpg",
+        "sha256": "17a8f4ccad04dbce81478015137734cc6908c51e5c417c354eee79002d69d68c",
+        "bytes": 375931
+      },
+      {
+        "path": "assets/tex/rock_orm.jpg",
+        "sha256": "c95b33d7bdb5bccc19ba3515b8575659b4c1180a7bbc2e52e990b7c0c2ca9a04",
+        "bytes": 257210
+      },
+      {
+        "path": "assets/tex/sand.jpg",
+        "sha256": "6a73d4ce969e9a1f457a2782f3ccbb3bde8a878c48f592b6049dc2ae9caf2c67",
+        "bytes": 525000
+      },
+      {
+        "path": "assets/tex/stars.jpg",
+        "sha256": "7a9a346757e9c6bbe2132baa66c248a5179ff68628098cef1d14c4e6365b605c",
+        "bytes": 24600
+      },
+      {
+        "path": "assets/tex/waternormals.jpg",
+        "sha256": "add9912b158a4fe9c12421745babe68c44c8af75631ac4837236cb2a03bc373f",
+        "bytes": 248813
+      },
+      {
+        "path": "assets/tex/wood_b.jpg",
+        "sha256": "0f07254a3eb31274b7f7cc71968b74a5a39a799d33e8b290c4b8dca6ce43654d",
+        "bytes": 118085
+      },
+      {
+        "path": "assets/tex/wood_d.jpg",
+        "sha256": "3986fe3bd7d3c24b18e7da17ae72bbef9385dbc355c931c52a04dbfe1412c802",
+        "bytes": 413689
+      },
+      {
+        "path": "assets/tex/wood_r.jpg",
+        "sha256": "bdce31ae1138fd110703f5fb37a4979b4b03cd6a057f58897c16d27839d7d17b",
+        "bytes": 146048
+      },
+      {
+        "path": "assets/models/parrot.json",
+        "sha256": "adb9b9a25d5218648e1f5b7b56d1518d0834e2d9017ec800fa651dd61053c305",
+        "bytes": 151191
+      },
+      {
+        "path": "assets/models/robot.json",
+        "sha256": "87bf55c88f1391a45ee69c20f1af5347f11f9f5f2487bfbea0113dfc98704d30",
+        "bytes": 1051363
+      },
+      {
+        "path": "assets/models/soldier.json",
+        "sha256": "fa50b0fdd7605542f5703ebc725754b911e5ceaf70ceb8167809297e711da2e0",
+        "bytes": 3168378
+      },
+      {
+        "path": "assets/models/soldier_tex0.jpg",
+        "sha256": "64e72c583d859ac947b83abbc6bcf58ff8001589565f81ce5d76589a9e7a9e47",
+        "bytes": 365808
+      },
+      {
+        "path": "assets/models/soldier_tex1.jpg",
+        "sha256": "1269e411b662f8ede260861670a4c53835c1c25a316471b955a3b56426df1a14",
+        "bytes": 296774
+      },
+      {
+        "path": "assets/models/stork.json",
+        "sha256": "8bcd576cca2e26832378cc89e7662c4d3b470d89892b45b1868978cc7a97f422",
+        "bytes": 127410
+      },
+      {
+        "path": "assets/models/sword.json",
+        "sha256": "e47aa3d78785e482fc0e41ec5c5aff842498e8fe92a8af0c8494b33856a62c91",
+        "bytes": 588525
+      },
+      {
+        "path": "assets/hdr/dikhololo_night.png",
+        "sha256": "aeb91abd2fe543facb648d1c150b0941ce22a3262ea7d168ab86975634a56d7b",
+        "bytes": 1299176
+      },
+      {
+        "path": "assets/hdr/empty_warehouse_01.png",
+        "sha256": "816e286ccecd98650c587b79794fc20b7ac8babb07cb2abad190e66b8cd98f13",
+        "bytes": 1134040
+      },
+      {
+        "path": "assets/hdr/forest_slope.png",
+        "sha256": "58d79059bb7b49cb3fc19428ecfb1f94b970508ecc319f2250fa039f87371d95",
+        "bytes": 1545881
+      },
+      {
+        "path": "assets/hdr/kiara_1_dawn.png",
+        "sha256": "930a348139dbb0ba84a8c287baf2500f1c6f0264f4c02865d8ffb17af23ebb23",
+        "bytes": 970912
+      },
+      {
+        "path": "assets/hdr/potsdamer_platz.png",
+        "sha256": "efa98e8d0f2e747df7ccf08337b0a9d45132c311d2ebfc109e6e35687ab97e43",
+        "bytes": 900081
+      },
+      {
+        "path": "assets/hdr/st_fagans_interior.png",
+        "sha256": "a90e4b6a27a0904237260d9bea3f76b7e41088fed5e8c4085976078b3527d36a",
+        "bytes": 744832
+      },
+      {
+        "path": "assets/hdr/venice_sunset.png",
+        "sha256": "ea70fe62f61f6647d8344cab540784db3e5a81be9e7735bbc4dfbd677d114794",
+        "bytes": 904843
+      }
+    ],
+    "verification_instructions": "El juego recalcula al iniciar el SHA-256 de game.js y lib/three.bundle.js y los compara con este manifiesto (index.html se comprueba con el ZIP, porque Claude lo sirve con su propio arranque). La firma cubre el JSON canónico (claves ordenadas) de este manifiesto sin «digital_signature» ni «signature_manifest.status»."
+  },
+  "digital_signature": {
+    "algorithm": "ES256 (ECDSA P-256) · clave derivada de usuario y contraseña (PBKDF2-SHA256, 600 000 vueltas)",
+    "public_key": {
+      "crv": "P-256",
+      "kty": "EC",
+      "x": "HNlENDBSfcfGX4zLDK8NBCtmvG9Yn89Bxf5ZwnxwnUc",
+      "y": "noqfDKTBfTtG0ezuQ-U1mV3VNwXfUutWWuTE2ZWJSUc"
+    },
+    "credential_id": "pass-f898fdb8454a7504",
+    "key_kind": "pass",
+    "payload_sha256": "c23ea4da3396563deb22957d31d9551d10808e2c7c763e93d69dc2295ad9c964",
+    "authenticator_data": "",
+    "client_data_json": "",
+    "signature": "LkDWaegmDFSjEqh1e-QwNHASlYypjl6vm7QxTWAQtsWdbiDRk8saod5rsnBt-ioZzQVjc243uS445qjjl9Bm3Q",
+    "signed_at": "2026-12-09T14:44:33.459Z",
+    "signed_payload": "SHA-256 de: «La Senda del Ingeniero · manifiesto firmado por su desarrollador|» + SHA-256 hex del JSON canónico del manifiesto (sin digital_signature ni signature_manifest.status)",
+    "status": "SIGNED",
+    "warning": "La clave privada nunca se guarda en este archivo ni en el juego: se calcula al momento a partir del usuario y la contraseña de la creadora, o vive cifrada en su iPad."
+  },
+  "verification_policy": {
+    "reject_if_file_hash_mismatch": true,
+    "reject_if_signature_invalid": true,
+    "allow_unsigned_development_builds": true
+  }
+}
