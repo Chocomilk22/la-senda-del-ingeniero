@@ -134,13 +134,17 @@ function avWorldTick(dt){
   let c=0;for(const e of G.enemies)if(!e.dead&&hyp(e.x-p.x,e.y-p.y)<9*T)c++;
   G.combatK=(G.combatK||0)+(clamp(c/3,0,1)-(G.combatK||0))*Math.min(1,dt*(c?1.2:.35));
 }
-function shrSolve(s){
+function shrReward(s){
   const st=shrState(s.id),rt=rtOf(s),p=G.p;st.done=1;try{physGate()}catch(e){}rt.st='done';earn(300);sfx('clear');G.shk=6;ring(s.x*T,s.y*T,90,s.c);ring(s.x*T,s.y*T,60,'#fff');
   for(let i=0;i<30;i++)part(s.x*T+rnd(-20,20),s.y*T+rnd(-20,20),i%2?s.c:'#fff',120);
   if(s.id==='memoria')invAdd('brujula');if(s.id==='temple')invAdd('amuleto');if(s.id==='equilibrio')invAdd('pluma');
   if(s.id==='llamas'||s.id==='sellado'){G.hc=(G.hc||0)+1;G.maxhp+=2;p.hp=G.hp=G.maxhp}
   if(s.id==='sellado')invAdd('tonico');invAdd('pocion');
   const nd=SHR.filter(q=>shrState(q.id).done).length;ach('santuario');if(nd>=5)ach('santuarios');
+  if(ptOn())PT.paid['s:'+s.id]=1;
+}
+function shrSolve(s){
+  shrReward(s);if(ptOn()&&!PT.applying)ptReq('sd',s.id);const p=G.p;
   const hx=p.x/T,hz=p.y/T,cam0=G.lastCam||gameCam(),dx=hx-s.x,dz=hz-s.y,dl=Math.hypot(dx,dz)||1,C0=CV([s.x+dx/dl*5.5+1.5,3.2,s.y+dz/dl*5.5+1.5],[s.x,1.1,s.y],.7);
   cine([{d:1,cam:k=>lerpCam(cam0,C0,k)},{d:3.2,banner:{a:'¡SANTUARIO SUPERADO!',b:s.n,n:s.rw},cam:k=>CV([C0.e[0]+k*.6,C0.e[1]+k*.3,C0.e[2]],C0.c,.7),on:()=>sfx('reveal')},{d:.8,banner:null,cam:k=>lerpCam(C0,gameCam(),k)}],()=>saveGame(),{bars:44});
 }
@@ -157,7 +161,7 @@ function shrLogic(s,st,rt,d,dt){
     if((rt.foes||[]).every(e=>e.dead)){rt.w=(rt.w||0)+1;if(rt.w>=3){shrSolve(s);return}tWave(s,rt)}}
   if(s.id==='sellado'){rt.got=rt.got||[];
     s.ex.forEach((f,i)=>{if(st['k'+i])return;const df=Math.hypot(f[0]-p.x/T,f[1]-p.y/T);
-      if(df<7&&!rt['g'+i]){rt['g'+i]=1;for(let k=0;k<2;k++){const e=mk(k?'ta':'ev',(f[0]+rnd(-2,2))*T,(f[1]+rnd(-2,2))*T);e.spawnT=.9;if(isNight())nightify(e);G.enemies.push(e)}fl(f[0]*T,f[1]*T-20,'¡GUARDIANES DEL FRAGMENTO!','#ff8aa0');sfx('slow')}
+      if(df<7&&!rt['g'+i]){rt['g'+i]=1;for(let k=0;k<2;k++){const e=mk(k?'ta':'ev',(f[0]+rnd(-2,2))*T,(f[1]+rnd(-2,2))*T);e.spawnT=.9;if(CO.role==='guest')e.loc=true;if(isNight())nightify(e);G.enemies.push(e)}fl(f[0]*T,f[1]*T-20,'¡GUARDIANES DEL FRAGMENTO!','#ff8aa0');sfx('slow')}
       if(df<.9){st['k'+i]=1;invAdd('llave');sfx('get');ring(p.x,p.y,30,'#e8cf7a');fl(p.x,p.y-20,'Fragmento de llave '+invN('llave')+'/3','#e8cf7a');saveGame()}})}
   if(s.id==='equilibrio'){if(!rt.bits){const r=rng(7+(G.prog|0)),a=(r()*5)|0,b=(a+1+((r()*3)|0))%5;rt.bits=[1,1,1,1,1];for(const q of [a,b])for(const o of [-1,0,1])rt.bits[(q+o+5)%5]^=1}
     let on=-1;s.ex.forEach((f,i)=>{if(Math.hypot(f[0]-p.x/T,f[1]-p.y/T)<.7)on=i});
@@ -167,7 +171,7 @@ function shrLogic(s,st,rt,d,dt){
 }
 function tWave(s,rt){
   const W=[['ev','ev','ev'],['ta','ta','ev','ev'],['es','dd','dd','ev','ev']][rt.w];rt.foes=[];
-  W.forEach((t,i)=>{const a=i/W.length*PI*2+rt.w,e=mk(t,(s.x+Math.cos(a)*3.6)*T,(s.y+Math.sin(a)*3.6)*T);e.spawnT=.9;if(isNight())nightify(e);G.enemies.push(e);rt.foes.push(e)});
+  W.forEach((t,i)=>{const a=i/W.length*PI*2+rt.w,e=mk(t,(s.x+Math.cos(a)*3.6)*T,(s.y+Math.sin(a)*3.6)*T);e.spawnT=.9;if(CO.role==='guest')e.loc=true;if(isNight())nightify(e);G.enemies.push(e);rt.foes.push(e)});
   banner('OLEADA '+(rt.w+1)+' / 3','#ff7a5a',1.8);sfx('slow');G.shk=4;
 }
 /* objetivos de interacción (ENTER) cerca del jugador */

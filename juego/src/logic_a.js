@@ -728,9 +728,13 @@ function impAI(e,edt,d,ux,uy){
   else if(e.st==='rec'||e.st==='stun'){e.shield=false;if(e.t2<=0){e.st='stalk';e.cd=rnd(1.4,2.2)/fast}}
 }
 function updateEnemies(edt,dt){
-  if(CO.role==='guest'){coMirror(edt,dt);return}
+  if(CO.role==='guest'){
+    /* enemigos propios del invitado (pruebas de santuario): IA normal; el resto, como los ve el anfitrión */
+    const all=G.enemies,loc=all.filter(e=>e.loc&&!e.dead);
+    if(loc.length){G.enemies=loc;CO.role='loc';try{updateEnemies(edt,dt)}finally{CO.role='guest';const nw=G.enemies.filter(e=>!all.includes(e));for(const e of nw)e.loc=true;G.enemies=all.concat(nw)}}
+    coMirror(edt,dt);return}
   const p=G.p;
-  if(IM.respawn&&!(G.endT>0)&&!G.pvp){G.imT=(G.imT==null?IM.respawn:G.imT)-edt;if(G.imT<=0){G.imT=IM.respawn;if(G.enemies.length<IM.cap)spawnGroup(G.L.boss?{ev:2}:{ev:2,ta:1,es:1,dd:1},false)}}
+  if(IM.respawn&&CO.role!=='loc'&&!(G.endT>0)&&!G.pvp){G.imT=(G.imT==null?IM.respawn:G.imT)-edt;if(G.imT<=0){G.imT=IM.respawn;if(G.enemies.length<IM.cap)spawnGroup(G.L.boss?{ev:2}:{ev:2,ta:1,es:1,dd:1},false)}}
   for(const e of G.enemies){
     if(e.dead||e.pvp)continue;
     const p=coopTgt(e);
@@ -916,6 +920,7 @@ function play(dt){
 function levelClear(){
   G.clearT=0;state='clear';A.track=null;sfx('clear');earn(150+60*G.lvl);saveSV();
   G.clearBonus=Math.max(0,Math.round((G.L.par-G.time)*8));G.score+=G.clearBonus;G.hp=G.p.hp;
+  ptClear();
 }
 function nextLevel(){
   const ci=G.lvl,first=!G.done[ci];
@@ -929,9 +934,9 @@ function whenIdle(fn){if(state==='play'&&playerBusy()){(G.waitQ||(G.waitQ=[])).p
 function doorInfo(){const d=G.door||{side:'r',x:G.w-1,y:G.doorY};if(d.side==='r')return{x:G.w-.5,z:d.y+1,nx:1,nz:0,tx:0,tz:1};if(d.side==='t')return{x:d.x+1,z:.5,nx:0,nz:-1,tx:1,tz:0};return{x:d.x+1,z:G.h-.5,nx:0,nz:1,tx:1,tz:0}}
 function doorOut(p){const d=G.door||{side:'r'};if(d.side==='r')return p.x>(G.w-1)*T+5;if(d.side==='t')return p.y<T-5;return p.y>(G.h-1)*T+5}
 function retry(){G.score=G.lvScore;G.capital=G.lvCap;G.hp=G.maxhp;if(G.L.world)enterWorld({respawn:true});else startLevel(G.lvl)}
-function toTitle(){state='title';UI.panel=null;UI.sel=0;UI.introDone=true;setTrack(TRK.title)}
+function toTitle(){if(PT.stage!=='off'){ptReset();OL.wantAct=true}state='title';UI.panel=null;UI.sel=0;UI.introDone=true;setTrack(TRK.title)}
 function endGame(){
-  state='victory';G.vt=0;A.track=null;sfx('win');G.hp=G.p.hp;earn(1500);SV.slot=null;saveSV();
+  state='victory';G.vt=0;A.track=null;sfx('win');G.hp=G.p.hp;earn(1500);if(ptOn())ptSave();else SV.slot=null;saveSV();
   G.score+=Math.round(G.p.hp*100);
   if(G.score>best){best=G.score;try{localStorage.setItem('senda_best',String(best))}catch(e){}}
 }
@@ -943,10 +948,10 @@ function update(dt){
     case 'cine':cineUpdate(dt);break;
     case 'photo':photoUpdate(dt);break;
     case 'fade':animTick(dt);updateFx(dt);break;
-    case 'play':if(pr('KeyO')&&photoStart())break;if(pr('KeyP','Escape')){const c=press.KeyP?'KeyP':'Escape',fromPad=typeof PADK!=='undefined'&&PADK[c];G.autoP=false;PAUSEWHY=fromPad?'botón '+(PAD1.pauseBtn||'Menú')+' del mando':(c==='KeyP'?'tecla P':'tecla Escape')+(KLAST.code===c&&performance.now()-KLAST.t<600?' (llegó como tecla «'+(KLAST.key||c)+'»)':'');state='pause';UI.panel=null;UI.sel=0;break}if(G.slow2>0){G.slow2-=dt;if(G.slow2<=0)G.endX=null;play(dt*.28)}else play(dt);break;
+    case 'play':if(ptFrozen()){animTick(dt);updateFx(dt);if(pr('KeyP','Escape')){state='pause';UI.panel=null}break}if(pr('KeyO')&&photoStart())break;if(pr('KeyP','Escape')){const c=press.KeyP?'KeyP':'Escape',fromPad=typeof PADK!=='undefined'&&PADK[c];G.autoP=false;PAUSEWHY=fromPad?'botón '+(PAD1.pauseBtn||'Menú')+' del mando':(c==='KeyP'?'tecla P':'tecla Escape')+(KLAST.code===c&&performance.now()-KLAST.t<600?' (llegó como tecla «'+(KLAST.key||c)+'»)':'');state='pause';UI.panel=null;UI.sel=0;break}if(G.slow2>0){G.slow2-=dt;if(G.slow2<=0)G.endX=null;play(dt*.28)}else play(dt);break;
     case 'pause':uiUpdate();break;
     case 'map':if(map3dOk()){map3dTick(dt);break}if(pr('Tab','Escape','KeyN','Enter','KeyP'))state='play';break;
-    case 'clear':animTick(dt);updateFx(dt);if(UI.panel)uiUpdate();else if(pr('Enter'))uiGo(nextLevel,'SIGUIENTE CAPÍTULO');else if(pr('KeyB'))uiOpen('shop');break;
+    case 'clear':animTick(dt);updateFx(dt);if(UI.panel)uiUpdate();else if(pr('Enter'))ptContinue();else if(pr('KeyB'))uiOpen('shop');break;
     case 'over':G.overT+=dt;animTick(dt);camFollow(dt);updateFx(dt);if(UI.panel)uiUpdate();else if(pr('Enter'))retry();else if(pr('KeyT'))toTitle();else if(pr('KeyB'))uiOpen('shop');break;
     case 'victory':G.vt+=dt;updateFx(dt);if(G.vt>2&&pr('Enter'))toTitle();break;
   }

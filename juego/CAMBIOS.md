@@ -1,5 +1,29 @@
 # La Senda del Ingeniero · Cambios
 
+## 3.15.0 · JUGAR JUNTOS: toda la historia en grupo online
+- Botón nuevo **JUGAR JUNTOS** en MODO ONLINE:
+  - El anfitrión crea el grupo y elige la partida (nueva, una de sus PARTIDAS ONLINE o una copia de su partida en solitario) y la dificultad.
+  - Los demás pulsan **LISTO** y, tras una cuenta 3-2-1, todos entran a la vez con la misma dificultad.
+- **Una sola historia para el grupo:**
+  - Si alguien entra a un portal, todos reciben un aviso de 5 s y entran juntos al capítulo.
+  - Si alguien cruza la puerta, todos pasan a la pantalla de capítulo completado.
+  - CONTINUAR espera a que todos lo pulsen y el grupo vuelve junto al valle, donde se revela el siguiente portal.
+- **Cinemáticas a tu ritmo:** cada uno ve las suyas. Al terminar, el juego espera a los demás («Esperando a…») durante 30 s como máximo. Las decisiones siguen siendo de cada jugador.
+- **Mismos enemigos también en el valle:**
+  - El anfitrión mueve a todos los enemigos, que aparecen alrededor de cada jugador.
+  - Los golpes de todos cuentan y cada derrota suma para el grupo.
+  - Puedes caer y que te reanimen en cualquier sitio. Si cae todo el grupo, reaparece junto en la aldea o repite el capítulo.
+- **Misiones secundarias y santuarios en grupo:**
+  - Si cualquiera acepta una misión, se activa para todos.
+  - Las páginas que recoge cualquiera, los cofres, las entregas y las derrotas de caza cuentan para todos.
+  - Cada jugador cobra su recompensa una sola vez.
+  - Los santuarios superados quedan superados para todos.
+- **PARTIDAS ONLINE:** un apartado nuevo, solo para el modo online, con hasta 5 partidas de grupo.
+  - Cada jugador guarda su copia y cualquiera puede continuarla después como anfitrión.
+  - La partida en solitario nunca se toca.
+- Se puede **unir alguien tarde** (aparece donde está el anfitrión y con la historia del grupo). Si el anfitrión se desconecta, otro jugador toma el relevo y la partida sigue.
+- El servidor de salas no cambia. El modo online anterior y la arena PvP funcionan igual.
+
 ## 3.14.0 · Inicio y cargas sin tirones, más fluidez en iPad y iPhone
 - Sin tirones al empezar:
   - Los efectos se compilaban con una variante que el juego no usaba (la de pantalla y no la del búfer de post-proceso), así que el primer fotograma de cada capítulo los volvía a compilar todos y se congelaba.

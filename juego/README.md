@@ -2,7 +2,7 @@
 
 Aventura 3D de mundo abierto que se juega en el navegador, inspirada en la vida de una ingeniera: el colegio, la universidad, el código, el trabajo, el liderazgo y el equilibrio, contados como 20 capítulos en un valle de fantasía.
 
-> Versión actual: **3.14.0** · Hecho con JavaScript y Three.js · Funciona en iPad, computadora y con mando.
+> Versión actual: **3.15.0** · Hecho con JavaScript y Three.js · Funciona en iPad, computadora y con mando.
 
 ![El Guardián de la Senda](../docs/img/protagonista.jpg)
 
@@ -25,7 +25,8 @@ Más capturas en calidad Ultra en el [README principal del repositorio](../READM
 - **Cooperativo local** con teclado, mando, mando + mando o teclado + teclado. Admite mandos de Xbox, PlayStation, Switch y genéricos, con asistente de calibración.
 - **Controles táctiles opcionales** para jugar sin teclado ni mando.
 - **Escalado inteligente:** resolución dinámica con filtro de nitidez para mantener la fluidez.
-- **Modo online:** salas privadas con código y sala pública, de hasta 4 jugadores. Capítulos en cooperativo contra los mismos enemigos (con reanimación) y **arena PvP** todos contra todos.
+- **Modo online:** salas privadas con código y sala pública, de hasta 4 jugadores, y **arena PvP** todos contra todos.
+- **JUGAR JUNTOS:** toda la historia en grupo. Misma dificultad, inicio a la vez, capítulos, misiones y santuarios compartidos, y los mismos enemigos dentro y fuera de los capítulos. Se guarda en **PARTIDAS ONLINE**, aparte de tu partida en solitario.
 - **Firma de la creadora:** la integridad de cada versión se verifica con una firma ECDSA P-256.
 
 ## Controles

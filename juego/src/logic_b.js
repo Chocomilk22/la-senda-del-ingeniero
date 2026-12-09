@@ -96,7 +96,7 @@ function drawClear(){
   if(nx)txt('Siguiente: '+nx.sub+' — '+nx.n,480,282+lines.length*22+6,13,'#9fd8ff','center');
   txt('Tiempo '+fmtT(G.time)+' (+'+G.clearBonus+')   ·   Puntos '+G.score+'   ·   Capital $'+G.capital,480,362,14,'#dfe6ff','center');
   if(L.heart)txt('+1 CORAZÓN CONTENEDOR · vida completa',480,386,14,'#ff7a9a','center');
-  uiBtn('CONTINUAR  [ENTER]',250,420,230,40,()=>uiGo(nextLevel,'SIGUIENTE CAPÍTULO'));uiBtn('TIENDA  [B]',490,420,220,40,()=>uiOpen('shop'));
+  uiBtn(ptOn()&&PT.cr?'ESPERANDO…':'CONTINUAR  [ENTER]',250,420,230,40,ptContinue);uiBtn('TIENDA  [B]',490,420,220,40,()=>uiOpen('shop'));
 }
 function drawOver(){
   const h=HAB[G.overKind]||HAB.evasion,a=clamp((G.overT-.6)/1.2,0,1);
@@ -142,6 +142,8 @@ function titlePanel(){
   else if(UI.panel==='firma')drawFirma();
   else if(UI.panel==='mando')drawMando();
   else if(UI.panel==='online')drawOnline();
+  else if(UI.panel==='party')drawParty();
+  else if(UI.panel==='oslots')drawOSlots();
   else if(UI.panel==='studio')drawStudio();
   else{drawTitleMenu();if(UI.introDone)drawSignBadge()}
 }
@@ -192,7 +194,7 @@ function render(){
     if(GLOK){if(UI.panel==='shop')drawShopScene3D();else drawTitle3D()}
     if(UI.panel==='shop')ovRun(drawShop,'shop|');
     else{drawTitle();ovRun(titlePanel,'title|'+(UI.panel||'')+(UI.introDone?'':'~'))}
-    netAfter();uiToastDraw();return;
+    netAfter();ptDraw();uiToastDraw();return;
   }
   neonBg(false);
   if(state==='victory'){drawVictory();return}
@@ -200,13 +202,13 @@ function render(){
   if(UI.panel==='shop'&&state!=='play'&&state!=='cine'){drawShopScene3D();ovRun(drawShop,'shop|');uiToastDraw();return}
   const m3=state==='map'&&map3dOk();if(state!=='map')MAP3.open=false;
   if(m3)drawMap3D();else drawWorld3D();
-  if(state==='cine'){drawScreenFx();drawCine();uiToastDraw();return}
+  if(state==='cine'){drawScreenFx();drawCine();ptDraw();uiToastDraw();return}
   if(state==='photo'){drawPhoto();uiToastDraw();return}
   if(!m3){drawFloats2D();drawScreenFx();drawHUD()}
   if(state==='play')hudBtns();
   const ovf={map:m3?drawMap3DUI:drawMapScreen,clear:drawClear,over:drawOver,pause:drawPause}[state]||null;
   ovRun(ovf,state+'|'+(UI.panel||'')+'#'+(UI.panel==='inv'?UI.avTab|0:''));
-  uiToastDraw();
+  ptDraw();uiToastDraw();
 }
 
 /* ============================ PROGRESO, TIENDA Y OPCIONES ============================ */
@@ -234,7 +236,7 @@ const UPS=[
  {id:'innov',n:'Chispa creativa',d:'La Innovación (R) cuesta menos',max:4,cost:[180,320,520,780]}
 ];
 const SVK='senda_3d_v3';
-let SV={gold:0,skins:['azul','eterno'],skin:'eterno',up:{vida:0,filo:0,energia:0,vel:0,innov:0},opt:{mus:.7,sfx:.9,cam:1,fx:true,shake:true,q:'auto',camMode:'cine'},slot:null};
+let SV={gold:0,skins:['azul','eterno'],skin:'eterno',up:{vida:0,filo:0,energia:0,vel:0,innov:0},opt:{mus:.7,sfx:.9,cam:1,fx:true,shake:true,q:'auto',camMode:'cine'},slot:null,oslots:[]};
 function loadSV(){
   try{
     let raw=localStorage.getItem(SVK),old=false;if(!raw){raw=localStorage.getItem('senda_3d_v2');old=!!raw}
@@ -246,6 +248,7 @@ function loadSV(){
     Object.assign(SV.up,s.up||{});Object.assign(SV.opt,s.opt||{});
     SV.slot=(s.slot&&typeof s.slot.lvl==='number'&&LV[s.slot.lvl])?s.slot:null;
     for(const k of ['ach','st','wpn','coop','padMap','vozHeroe'])if(s[k]!=null)SV[k]=s[k];
+    SV.oslots=Array.isArray(s.oslots)?s.oslots.filter(o=>o&&typeof o==='object'&&typeof o.gid==='string'&&typeof o.prog==='number'&&typeof o.lvl==='number'&&LV[o.lvl]).slice(0,5):[];
     /* el Guardián de la Senda es el protagonista: se añade y se equipa una vez */
     if(!SV.skins.includes('eterno'))SV.skins.push('eterno');if(!s.eterMig){SV.skin='eterno';SV.eterMig=1}else SV.eterMig=1;
   }catch(e){}
@@ -270,16 +273,23 @@ function buySkin(k){
 }
 function saveGame(){
   if(!G)return false;
-  SV.slot={dif:DIF,lvl:G.lvl,score:G.L.world?G.score:G.lvScore,capital:G.L.world?G.capital:G.lvCap,hc:G.hc||0,hp:G.L.world?G.p.hp:G.hp,name:NAME,t:Date.now(),world:true,prog:G.prog||0,done:G.done||[],qs:G.qs||{},wpos:G.wpos||null,tod:G.tod==null?.1:G.tod,reg:G.regSeen||{},av:G.av||null,ev:G.ev||{},wv:3,wsc:WSC};
+  if(ptOn()||G.grp)return ptSave();
+  SV.slot=slotData();
   saveSV();return true;
+}
+function slotData(){
+  return {dif:DIF,lvl:G.lvl,score:G.L.world?G.score:G.lvScore,capital:G.L.world?G.capital:G.lvCap,hc:G.hc||0,hp:G.L.world?G.p.hp:G.hp,name:NAME,t:Date.now(),world:true,prog:G.prog||0,done:G.done||[],qs:G.qs||{},wpos:G.wpos||null,tod:G.tod==null?.1:G.tod,reg:G.regSeen||{},av:G.av||null,ev:G.ev||{},wv:3,wsc:WSC};
 }
 function loadGame(){
   const s=SV.slot;if(!s)return false;
+  gFromSlot(s);
+  enterWorld(s.wpos?{}:{at:Math.min(G.prog,LV.length-1)});return true;
+}
+function gFromSlot(s){
   if(s.wpos){const from=s.wsc||(s.wv===2?1.4:1);if(from!==WSC){s.wpos={x:s.wpos.x*WSC/from,y:s.wpos.y*WSC/from};s.wsc=WSC;s.wv=3}}
   NAME=s.name||NAME;setDif(s.dif||'normal');
   G={lvl:s.lvl,score:s.score,capital:s.capital,hc:s.hc||0,maxhp:12,hp:s.hp||99,dispScore:s.score,vt:0,lvScore:s.score,lvCap:s.capital,
     prog:s.world?s.prog:s.lvl,done:s.world?(s.done||[]):Array.from({length:s.lvl},()=>true),qs:s.qs||{},wpos:s.wpos||null,tod:s.tod==null?.1:s.tod,regSeen:s.reg||{},av:s.av||null,ev:s.ev||{}};
-  enterWorld(s.wpos?{}:{at:Math.min(G.prog,LV.length-1)});return true;
 }
 function applyVol(){
   if(!A.ctx)return;
@@ -473,13 +483,15 @@ function drawPause(){
   if(UI.panel==='arsenal')return drawArsenal();
   if(UI.panel==='mando')return drawMando();
   if(UI.panel==='online')return drawOnline();
+  if(UI.panel==='party')return drawParty();
+  if(UI.panel==='oslots')return drawOSlots();
   if(UI.panel==='touchask')return drawTouchAsk();
   if(UI.panel==='studio')return drawStudio();
   if(UI.panel==='inv')return drawInv();
   txt('PAUSA',480,56,32,'#ffd84a','center');if(PAUSEWHY)txt('Pausado por: '+PAUSEWHY,944,524,10,'rgba(200,215,255,.6)','right',false);
   const it=[['CONTINUAR  [P]',()=>{state='play'}],['GUARDAR PARTIDA',()=>{saveGame();sfx('coin');uiToast('Partida guardada')}],['INVENTARIO  [U]',()=>{uiOpen('inv');UI.avTab=0}],['MODO FOTO  [O]',()=>{state='play';if(!photoStart())uiToast('Espera a que el héroe esté quieto')}],
     ['ARSENAL  (1-4)',()=>uiOpen('arsenal')],['MANDO Y COOPERATIVO',()=>uiOpen('mando')],['MODO ONLINE'+(OL.sala?'  · '+(OL.sala===OL_PUB?'PLAZA':OL.sala.toUpperCase()):''),olOpen],['ESTUDIO DE VOCES',()=>uiOpen('studio')],['LOGROS  '+achN()+'/'+ACH.length,()=>uiOpen('ach')],['FIRMA DEL CREADOR',()=>uiOpen('firma')],['CONFIGURACIÓN',()=>uiOpen('settings')],['TIENDA Y CASILLERO',()=>uiOpen('shop')],['SALIR AL MENÚ',()=>uiOpen('confirm')]];
-  if(!G.L.world)it.push(['VOLVER AL VALLE',()=>{G.score=G.lvScore;G.capital=G.lvCap;G.hp=Math.max(G.hp,G.p.hp);enterWorld({at:G.lvl})}]);
+  if(!G.L.world&&!ptOn())it.push(['VOLVER AL VALLE',()=>{G.score=G.lvScore;G.capital=G.lvCap;G.hp=Math.max(G.hp,G.p.hp);enterWorld({at:G.lvl})}]);
   it.forEach((b,k)=>uiBtn(b[0],320,76+k*30,320,26,b[1],{sz:13}));
   txt(G.L.world?'Guardar conserva tu progreso en el valle':'Guardar conserva el capítulo y el valle',480,518,12,'#9bb','center');
 }

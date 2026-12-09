@@ -23,10 +23,10 @@ const CO_TC={ev:'e',ta:'t',es:'s',dd:'d',boss:'B',imp:'I'},CO_CT={e:'ev',t:'ta',
 const CO_DOWN=20,CO_RES=3,CO_LIVES=3;
 let ARENA_LV=-1;
 
-function coChap(z){return /^c\d+$/.test(z||'')}
-function coPeers(){const z=CO.z,L=[];for(const R of OL.peers.values())if(R.P&&R.tk&&R.P.z===z)L.push(R);return L}
+function coChap(z){return /^c\d+$/.test(z||'')||(z==='valle'&&ptOn())}
+function coPeers(){const z=CO.z,L=[],g=ptOn();for(const R of OL.peers.values())if(R.P&&R.tk&&R.P.z===z&&(!g||(R.pt&&R.pt.i===PT.id)))L.push(R);return L}
 function coGroupN(){return OL.sala&&coChap(CO.z)?coPeers().length:0}
-function coIn(R){return !!(R&&R.tk&&R.P&&coChap(CO.z)&&R.P.z===CO.z)}
+function coIn(R){return !!(R&&R.tk&&R.P&&coChap(CO.z)&&R.P.z===CO.z&&(!ptOn()||(R.pt&&R.pt.i===PT.id)))}
 function coN(v,lo,hi){return olNum(v,lo,hi)}
 function coPush(list,o,max){list.push(o);if(list.length>max)list.shift()}
 
@@ -38,15 +38,17 @@ function coTick(dt){
   const ps=coPeers();
   if(!ps.length){if(CO.role!=='solo')coSolo();coReviveScan(dt,ps);return}
   let host=null,best=CO.zt,bt=CO.tk;
-  for(const R of ps){const s=R.cs||now;if(s<best-250||(Math.abs(s-best)<=250&&R.tk<bt)){best=s;bt=R.tk;host=R}}
+  const LR=ptOn()?(ptLead()?'me':ptLeadR()):null;   /* en el grupo, el anfitrión del grupo simula a los enemigos */
+  if(LR==='me')host=null;else if(LR&&ps.includes(LR))host=LR;
+  else for(const R of ps){const s=R.cs||now;if(s<best-250||(Math.abs(s-best)<=250&&R.tk<bt)){best=s;bt=R.tk;host=R}}
   if(!host){if(CO.role==='guest')coPromote();CO.role='host';CO.host=null}
-  else{if(CO.role!=='guest'){CO.role='guest';CO.door=false;msg(host.name+' es el anfitrión del capítulo: peleáis contra los mismos enemigos',3)}CO.host=host}
+  else{if(CO.role!=='guest'){CO.role='guest';CO.door=false;if(!ptOn())msg(host.name+' es el anfitrión del capítulo: peleáis contra los mismos enemigos',3)}else if(CO.host&&CO.host!==host){CO.killed.clear();CO.tkSig=''}CO.host=host}
   coReviveScan(dt,ps);
 }
 function coZoneReset(){CO.role='solo';CO.host=null;CO.tkSig='';CO.gotMask=0;CO.door=false;CO.killed.clear();CO.pseen.clear();CO.rvR=null;CO.rvT=0}
 function coSolo(){if(CO.role==='guest')coPromote();CO.role='solo';CO.host=null}
 /* un invitado pasa a simular los enemigos que ya veía */
-function coPromote(){if(!G||!G.enemies)return;for(const e of G.enemies){if(!e.mir)continue;e.mir=false;e.tx=null;if(e.cd==null)e.cd=1;if(!e.st)e.st='a'}}
+function coPromote(){if(!G||!G.enemies)return;CO.nid=1+Math.max(CO.nid,0,...G.enemies.map(e=>e.nid||0),...CO.killed);for(const e of G.enemies){if(!e.mir)continue;e.mir=false;e.tx=null;if(e.cd==null)e.cd=1;if(!e.st)e.st='a'}}
 
 /* ---------------- envío ---------------- */
 function coZoneSync(){const z=olZone();if(z!==CO.z){CO.z=z;CO.zt=performance.now();coZoneReset()}}
@@ -64,13 +66,13 @@ function coState(){
 function coSnap(){
   const ps=coPeers(),pl=[G.p,...ps.map(R=>R.q)],lim=OL.tr==='claude'?14:26,plim=OL.tr==='claude'?6:14,r1=v=>Math.round(v);
   const near=e=>{let d=1e9;for(const q of pl)d=Math.min(d,hyp(q.x-e.x,q.y-e.y));return d};
-  const es=G.enemies.filter(e=>!e.dead&&!e.pvp&&CO_TC[e.type]).map(e=>[e,near(e)]).filter(a=>a[1]<34*T||a[0].type==='boss'||a[0].type==='imp').sort((a,b)=>a[1]-b[1]).slice(0,lim);
-  const E=es.map(([e])=>{if(!e.nid)e.nid=CO.nid++;const fl=(e.shield?1:0)|(e.ph2?2:0)|(e.spawnT>0?4:0)|(e.elite?8:0)|(e.stunT>0?16:0);
+  const es=G.enemies.filter(e=>!e.dead&&!e.pvp&&!e.loc&&CO_TC[e.type]).map(e=>[e,near(e)]).filter(a=>a[1]<34*T||a[0].type==='boss'||a[0].type==='imp').sort((a,b)=>a[1]-b[1]).slice(0,lim);
+  const E=es.map(([e])=>{if(!e.nid)e.nid=CO.nid++;const fl=(e.shield?1:0)|(e.ph2?2:0)|(e.spawnT>0?4:0)|(e.elite?8:0)|(e.stunT>0?16:0)|(e.night?32:0);
     return [e.nid,CO_TC[e.type],r1(e.x),r1(e.y),Math.round(e.hp*10),Math.round(e.max),Math.round((e.face||0)*100),String(e.st||'a').slice(0,6),fl,r1(e.r),String(e.mode||'').slice(0,6)]});
   const P=[];for(const q of G.projs){if(q.dead||q.from!=='e')continue;if(!q.nid)q.nid=CO.nid++;if(P.length>=plim)break;
     P.push([q.nid,r1(q.x),r1(q.y),r1(q.vx),r1(q.vy),Math.round((q.r||3)*10),Math.round((q.dmg||1)*10),String(q.c||'#ff4466').slice(0,9),Math.round((q.l||1)*10),String(q.kind||'').slice(0,8),q.home?Math.round(q.home*10):0])}
   let m=0;G.tokens.forEach((t,i)=>{if(t.got)m|=1<<i});
-  return {l:G.lvl|0,e:E,p:P,t:G.tokens.slice(0,12).map(t=>[r1(t.x),r1(t.y)]),g:m,d:G.doorOpen?1:0,k:CO.kills,h:CO.tk};
+  return {l:G.lvl|0,z:CO.z,e:E,p:P,t:G.tokens.slice(0,12).map(t=>[r1(t.x),r1(t.y)]),g:m,d:G.doorOpen?1:0,k:CO.kills,h:CO.tk};
 }
 /* golpe de un invitado a un enemigo compartido: efecto inmediato y aviso al anfitrión */
 function coHitSend(e,d,a,kb,pierce,stm){
@@ -110,7 +112,7 @@ function coRecv(R,pr){
   }else if(CO.role==='guest'&&CO.host===R&&pr.co&&typeof pr.co==='object')coApply(R,pr.co);
 }
 function coApply(R,co){
-  if(coN(co.l,0,99)!==(G.lvl|0)||G.L.world||G.pvp)return;
+  if(typeof co.z==='string'?co.z!==CO.z:coN(co.l,0,99)!==(G.lvl|0))return;if(G.pvp||(G.L.world&&!ptOn()))return;
   const now=performance.now(),hk=(coN(co.h,0,4e9)||0)+':';
   /* objetos del capítulo */
   const ts=Array.isArray(co.t)?co.t.filter(a=>Array.isArray(a)&&a.length>=2).slice(0,12):[];
@@ -132,13 +134,14 @@ function coApply(R,co){
     if(!e){
       if(type==='boss'||type==='imp'){e=G.enemies.find(o=>o.type===type&&!o.dead&&!o.nid);if(!e){e=type==='boss'?mkBoss(G.L.bcfg):mkImp(G.L.bcfg);G.enemies.push(e)}}
       else{e=mk(type,x,y);G.enemies.push(e)}
+      if(a[8]&32&&!e.night&&typeof nightify==='function')nightify(e);
       e.nid=nid;e.x=x;e.y=y;e.tx=x;e.ty=y;e.vx=0;e.vy=0;e.ts=now;
     }else{const dt=Math.max(.04,(now-(e.ts||now))/1000);let vx=(x-(e.tx==null?e.x:e.tx))/dt,vy=(y-(e.ty==null?e.y:e.ty))/dt;const v=hyp(vx,vy);if(v>420){vx*=420/v;vy*=420/v}e.vx=vx;e.vy=vy;e.tx=x;e.ty=y;e.ts=now}
     e.mir=true;e.hp=Math.max(.05,(coN(a[4],0,1e6)||0)/10);e.max=Math.max(1,coN(a[5],1,1e5)||e.max);e.face=(coN(a[6],-700,700)||0)/100;e.st=typeof a[7]==='string'?a[7].slice(0,6):'a';
     const fl=coN(a[8],0,255)|0;e.shield=!!(fl&1);e.ph2=!!(fl&2);e.spawnT=fl&4?.3:0;e.elite=!!(fl&8);e.stunT=fl&16?.3:0;e.r=clamp(coN(a[9],2,60)||e.r,2,60);if(typeof a[10]==='string'&&a[10])e.mode=a[10].slice(0,6);
     seen.add(nid);
   }
-  for(const e of G.enemies)if(!e.dead&&!seen.has(e.nid))e.dead=true;   /* fuera de alcance o propios del invitado */
+  for(const e of G.enemies)if(!e.dead&&!e.loc&&!seen.has(e.nid))e.dead=true;   /* fuera de alcance o propios del invitado */
   /* proyectiles enemigos: cada uno los simula y comprueba contra su propio personaje */
   for(const a of Array.isArray(co.p)?co.p:[]){
     if(!Array.isArray(a)||a.length<9)continue;const key=hk+a[0];if(CO.pseen.has(key))continue;CO.pseen.add(key);if(CO.pseen.size>600)CO.pseen.clear();
@@ -152,6 +155,7 @@ function coKillFx(e,val){
   e.dead=true;const boss=e.type==='boss'||e.type==='imp',col=e.type==='ev'?'#38e8ff':e.type==='ta'?'#ffd84a':e.type==='es'?'#ff3b5c':e.type==='dd'?'#b9a8e8':'#b58cff';
   G.corpses.push({x:e.x,y:e.y,t:0,c:col,r:Math.max(.35,e.r/T*1.5)});for(let i=0;i<(boss?80:18);i++)part(e.x,e.y,col,boss?160:90);ring(e.x,e.y,boss?110:24,col);sfx('kill');
   const v=addScore(val||e.val||100);fl(e.x,e.y-10,'+'+v,'#ffd84a');try{plusKill(e)}catch(x){}
+  if(G.L&&G.L.world){try{questKill(e)}catch(x){}try{avDrop(e)}catch(x){}}
   if(boss){G.endT=3.4;G.endFn=G.L.boss==='final'?'epi':'clear';G.endX=e.x;G.endY=e.y;G.hitstop=.25;G.p.inv=99;G.projs=[];G.p.lock=null;if(G.p.downT>0)coRevive(null);
     for(const o of G.enemies)if(o!==e)o.dead=true;shockAt(e.x,e.y,1.6);sfx('nova');msg((G.L.bcfg&&G.L.bcfg.win)||'¡Venciste juntos a tu mayor miedo!',3)}
 }
@@ -159,7 +163,7 @@ function coKillFx(e,val){
 function coMirror(edt,dt){
   const p=G.p,now=performance.now();
   for(const e of G.enemies){
-    if(e.dead||e.pvp)continue;e.flash=Math.max(0,(e.flash||0)-dt);e.t=(e.t||0)+edt;if(e.spawnT>0)e.spawnT-=dt;if(e.stunT>0)e.stunT-=edt;
+    if(e.dead||e.pvp||e.loc)continue;e.flash=Math.max(0,(e.flash||0)-dt);e.t=(e.t||0)+edt;if(e.spawnT>0)e.spawnT-=dt;if(e.stunT>0)e.stunT-=edt;
     if(e.tx!=null){const age=Math.min(.2,(now-e.ts)/1000),tx=e.tx+e.vx*age,ty=e.ty+e.vy*age;
       if(hyp(tx-e.x,ty-e.y)>6*T){e.x=tx;e.y=ty}else{const k=1-Math.exp(-dt*12);e.x+=(tx-e.x)*k;e.y+=(ty-e.y)*k}e.moving=hyp(e.vx,e.vy)>8}
     if(p.dead||e.spawnT>0)continue;const d=hyp(p.x-e.x,p.y-e.y);
@@ -213,14 +217,15 @@ function coDownTick(dt){
   p.downT-=dt;p.kx*=.9;p.ky*=.9;
   if(p.downT<=0){
     /* nadie llegó a tiempo: reaparece al inicio del capítulo con media vida */
-    const f=G.free[0]||[2,G.h>>1];p.x=(2+.5)*T;p.y=((G.h>>1)+.5)*T;if(blocked(p.x,p.y,5)){p.x=(f[0]+.5)*T;p.y=(f[1]+.5)*T}
+    if(G.L.world){const [x,y]=freeNear(VILLAGE.x+4.5,VILLAGE.y+.5);p.x=x*T;p.y=y*T}
+    else{const f=G.free[0]||[2,G.h>>1];p.x=(2+.5)*T;p.y=((G.h>>1)+.5)*T;if(blocked(p.x,p.y,5)){p.x=(f[0]+.5)*T;p.y=(f[1]+.5)*T}}
     G.c3={x:p.x,y:p.y,vx:0,vy:0};coRevive(null,true);
   }
 }
 function coRevive(R,alone){
   const p=G.p;p.dead=false;p.downT=0;p.hp=Math.max(2,Math.ceil(G.maxhp/2));p.inv=2;p.flash=.3;if(p.an)p.an.dt=0;
   ring(p.x,p.y,40,'#7dffb0');shockAt(p.x,p.y,.7);sfx('heart');
-  msg(R?R.name+' te reanimó':alone?'Volviste al inicio del capítulo':'¡De pie!',2.6);
+  msg(R?R.name+' te reanimó':alone?(G.L.world?'Volviste a la aldea':'Volviste al inicio del capítulo'):'¡De pie!',2.6);
 }
 function coReviveScan(dt,ps){
   CO.rvR=null;const p=G&&G.p;if(!p||p.dead||state!=='play'||!ps.length){CO.rvT=0;return}
@@ -293,10 +298,12 @@ function coHUD(){
   if(p.downT>0){txt('CAÍDO · '+Math.ceil(p.downT)+' s',480,250,26,'#ff8aa0','center',true,FSER);txt('Espera a que un compañero te reanime',480,280,13,'#fff','center')}
   if(CO.rvR){const s=proj(CO.rvR.q.x/T,1.2,CO.rvR.q.y/T);const dev=typeof icDev==='function'?icDev():'kb',k=dev==='pad'?(icPadLab('interact')||'Ⓐ'):dev==='touch'?'ACCIÓN':'ENTER';
     txt('Mantén '+k+' para reanimar a '+CO.rvR.name,480,350,14,'#7dffb0','center',true);if(s&&CO.rvT>0)icRing(s[0],s[1],16,CO.rvT/1.4,'#7dffb0',4)}
-  if(CO.role!=='solo'&&coChap(CO.z))txt('COOPERATIVO · '+(CO.role==='host'?'eres el anfitrión':'anfitrión: '+(CO.host?CO.host.name:'…'))+' · '+(coGroupN()+1)+' jugadores',944,168,10,'#7dffb0','right',false);
+  if(ptOn())txt('GRUPO · '+(ptLead()?'eres el anfitrión':'anfitrión: '+(PT.lname||'…'))+' · '+(ptMembers().length+1)+' jugadores',944,168,10,'#7dffb0','right',false);
+  else if(CO.role!=='solo'&&coChap(CO.z))txt('COOPERATIVO · '+(CO.role==='host'?'eres el anfitrión':'anfitrión: '+(CO.host?CO.host.name:'…'))+' · '+(coGroupN()+1)+' jugadores',944,168,10,'#7dffb0','right',false);
 }
 function coPanelBtns(){
   if(!OL.sala)return;
+  if(ptOn()){txt('Estás jugando en grupo: la arena PvP y unirse a capítulos ajenos se usan fuera del grupo',480,312,10,'#9fb4ff','center',false);return}
   if(G&&G.pvp)uiBtn('SALIR DE LA ARENA',270,296,200,30,coArenaExit,{sz:12});
   else uiBtn('ARENA PvP',270,296,200,30,coArena,{sz:12});
   const R=[...OL.peers.values()].find(R=>R.P&&coChap(R.P.z)&&R.P.z!==olZone());

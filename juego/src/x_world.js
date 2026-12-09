@@ -168,9 +168,13 @@ function spawnQItems(q,s){
     if(!s.p.includes(k))G.qitems.push({x,y,q,k,kind:q.item,got:false,ph:R()*6})}
 }
 /* ---------------- lógica del valle ---------------- */
+let WSPI=0;
 function worldSpawn(){
-  const p=G.p,P=G.prog,alive=G.enemies.filter(e=>!e.dead).length,cap=Math.round((4+Math.min(8,P*.6))*(IM.cnt||1));
-  if(alive>=cap)return;
+  if(CO.role==='guest')return;
+  /* en el grupo, el anfitrión hace aparecer enemigos alrededor de cada jugador, por turnos */
+  const pts=ptOn()?[G.p,...coPeers().filter(R=>R.vis&&!R.P.d).map(R=>R.q)]:[G.p];WSPI=(WSPI+1)%pts.length;
+  const p=pts[WSPI],P=G.prog,cap=Math.round((4+Math.min(8,P*.6))*(IM.cnt||1)),alive=G.enemies.filter(e=>!e.dead&&!e.loc&&hyp(e.x-p.x,e.y-p.y)<30*T).length;
+  if(alive>=cap||G.enemies.length>=cap*pts.length+4)return;
   const types=['ev'];if(P>=1)types.push('ta');if(P>=2)types.push('es');if(P>=3)types.push('dd');
   for(const q of SQ){const s=qS(q.id);if(s&&s.st==='active'&&q.t==='hunt')types.push(q.et,q.et,q.et)}
   for(let tries=0;tries<30;tries++){
@@ -184,7 +188,8 @@ function worldSpawn(){
 function worldTick(dt){
   const p=G.p;plusWorldTick(dt);regionTick(dt);biomeTick(dt);avWorldTick(dt);
   G.wspT-=dt;if(G.wspT<=0){G.wspT=4.5;worldSpawn()}
-  for(const e of G.enemies)if(!e.dead&&hyp(e.x-p.x,e.y-p.y)>34*T)e.dead=true;
+  if(CO.role!=='guest'){const pts=ptOn()?[p,...coPeers().map(R=>R.q)]:[p];for(const e of G.enemies)if(!e.dead&&pts.every(q=>hyp(e.x-q.x,e.y-q.y)>34*T))e.dead=true}
+  else for(const e of G.enemies)if(e.loc&&!e.dead&&hyp(e.x-p.x,e.y-p.y)>34*T)e.dead=true;
   for(const it of G.qitems)if(!it.got&&hyp(it.x*T-p.x,it.y*T-p.y)<14){it.got=true;questCollect(it)}
   for(const c of G.chests)if(c.open)c.t+=dt;
   G.near=null;let bd=1e9;
@@ -196,11 +201,19 @@ function worldTick(dt){
   }
   G.wpos={x:p.x/T,y:p.y/T};
   if(G.near&&pr('Enter')){const n=G.near;G.near=null;
+    if(n.k==='lmk'&&ptOn()){ptReq('ch',n.i);if(!ptLead())msg('Avisando al grupo…',1.6);return}
     if(n.k==='lmk'){sfx('reveal');const li=n.i;fadeTo(()=>{G.wpos={x:LMK[li].x,y:LMK[li].y+2.6};startLevel(li)});return}
     if(n.k==='npc'){talkNPC(n.o);return}
     if(n.k==='chest'){openChest(n.o);return}
     if(n.k==='av'){n.fn();return}}
   if(pr('Tab','KeyN')){state='map';sfx('select')}
+}
+/* activar una misión (al aceptarla o cuando la acepta alguien del grupo) */
+function questActivate(q){
+  G.qs[q.id]={st:'active',n:0,p:[]};
+  if(q.t==='deliver')worldNPC(q.to,q,'target');if(q.t==='collect')spawnQItems(q,G.qs[q.id]);
+  if(q.t==='chest'){const c=q.chest,l=LMK[Math.min(c.at,LMK.length-1)],[x,y]=freeNear(l.x+c.ox,l.y+c.oy);G.chests.push({x,y,q,open:false,t:0})}
+  return G.qs[q.id];
 }
 function questKill(e){
   for(const q of SQ){const s=qS(q.id);if(!s||s.st!=='active'||q.t!=='hunt'||q.et!==e.type)continue;
@@ -209,7 +222,7 @@ function questKill(e){
 }
 function questCollect(it){
   const q=it.q,s=qS(q.id);if(!s||s.st!=='active')return;
-  s.p=s.p||[];s.p.push(it.k);s.n=s.p.length;sfx('get');ring(it.x*T,it.y*T,30,'#ffe27a');fl(it.x*T,it.y*T-14,q.n+' '+s.n+'/'+q.k,'#ffe27a');
+  s.p=s.p||[];if(s.p.includes(it.k))return;s.p.push(it.k);if(ptOn())ptReq('qp',[q.id,it.k]);s.n=s.p.length;sfx('get');ring(it.x*T,it.y*T,30,'#ffe27a');fl(it.x*T,it.y*T-14,q.n+' '+s.n+'/'+q.k,'#ffe27a');
   if(s.n>=q.k){s.st='ready';banner('¡Vuelve con '+q.g.n+'!','#7dffb0',2.4)}
 }
 function rewardTxt(rw){const a=[];if(rw.gold)a.push('+'+rw.gold+' oro');if(rw.cap)a.push('+$'+rw.cap+' capital');if(rw.heart)a.push('+1 corazón');if(rw.skin&&SKINS[rw.skin])a.push('Skin: '+SKINS[rw.skin].n);return a.join(' · ')}
@@ -220,6 +233,7 @@ function completeQuest(q){
   if(rw.skin&&SKINS[rw.skin]&&!SV.skins.includes(rw.skin)){SV.skins.push(rw.skin);uiToast('¡Nueva skin desbloqueada: '+SKINS[rw.skin].n+'! (Tienda → Casillero)',3.4)}
   saveSV();sfx('clear');G.shk=4;ring(G.p.x,G.p.y,70,'#ffe27a');
   G.npcs=G.npcs.filter(n=>!(n.q===q&&n.role==='target'));G.qitems=G.qitems.filter(i=>i.q!==q);
+  if(ptOn()){PT.paid[q.id]=1;if(!PT.applying)ptReq('qd',q.id)}
   return rewardTxt(rw);
 }
 function npcCine(n,lines,after,ban){
@@ -234,10 +248,8 @@ function npcCine(n,lines,after,ban){
 function talkNPC(n){
   const q=n.q,s=qS(q.id);
   if(n.role==='target'){if(s&&s.st==='active'){const t=completeQuest(q);npcCine(n,[q.thanks],()=>{saveGame()},{a:'¡MISIÓN COMPLETADA!',b:q.n,n:t})}else npcCine(n,['¡Gracias otra vez!'])}
-  else if(!s){npcCine(n,q.say,()=>{G.qs[q.id]={st:'active',n:0,p:[]};
-      if(q.t==='deliver')worldNPC(q.to,q,'target');if(q.t==='collect')spawnQItems(q,G.qs[q.id]);
-      if(q.t==='chest'){const c=q.chest,l=LMK[Math.min(c.at,LMK.length-1)],[x,y]=freeNear(l.x+c.ox,l.y+c.oy);G.chests.push({x,y,q,open:false,t:0})}
-      sfx('reveal');banner('NUEVA MISIÓN: '+q.n.toUpperCase(),'#9fd8ff',2.6);msg(q.d,4.2)},null)}
+  else if(!s){npcCine(n,q.say,()=>{if(!qS(q.id))questActivate(q);
+      sfx('reveal');banner('NUEVA MISIÓN: '+q.n.toUpperCase(),'#9fd8ff',2.6);msg(q.d,4.2);if(ptOn())ptReq('qa',q.id)},null)}
   else if(s.st==='active'){const rest=q.t==='hunt'||q.t==='collect'?' ('+(s.n||0)+'/'+q.k+')':'';npcCine(n,[q.d+rest])}
   else if(s.st==='ready'){const t=completeQuest(q);npcCine(n,[q.thanks],()=>{saveGame()},{a:'¡MISIÓN COMPLETADA!',b:q.n,n:t})}
   else npcCine(n,['Gracias otra vez, {N}. El valle es otro gracias a ti.'])

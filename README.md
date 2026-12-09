@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versi%C3%B3n-3.14.0-ffd84a?labelColor=0b0a24">
+  <img alt="Versión" src="https://img.shields.io/badge/versi%C3%B3n-3.15.0-ffd84a?labelColor=0b0a24">
   <img alt="Three.js r187" src="https://img.shields.io/badge/Three.js-r187-5ad8ff?logo=threedotjs&logoColor=white&labelColor=0b0a24">
   <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2-990000?logo=webgl&logoColor=white&labelColor=0b0a24">
   <img alt="Plataformas" src="https://img.shields.io/badge/iPad%20%C2%B7%20iPhone%20%C2%B7%20PC%20%C2%B7%20Mando-compatible-c9b8ff?labelColor=0b0a24">
@@ -64,16 +64,20 @@ Capturas reales del juego a 1920×1080, con la calidad **Ultra**.
 | Dónde | Cómo |
 |---|---|
 | **Navegador** (iPad, iPhone, PC, Mac, Android) | [lustrous-brigadeiros-4b168c.netlify.app](https://lustrous-brigadeiros-4b168c.netlify.app/) |
-| **Modo online** | Desde el menú → **MODO ONLINE**. Usa el servidor de salas de este repositorio, publicado en Render. |
+| **Modo online** | Desde el menú → **MODO ONLINE** → crea o únete a una sala → **JUGAR JUNTOS**. Usa el servidor de salas de este repositorio, publicado en Render. |
 | **En tu computadora** | Mira [Ejecutarlo en tu computadora](#ejecutarlo-en-tu-computadora). |
 
 > En Render (plan gratuito) el servidor se duerme si nadie juega. La primera conexión online del día puede tardar hasta un minuto.
 
-## Novedades de la 3.14.0
+## Novedades de la 3.15.0 · JUGAR JUNTOS
 
-- **Inicio y cargas sin tirones.** Los efectos se compilan durante la carga con la variante correcta. El primer fotograma de cada capítulo pasó de 66 compilaciones nuevas a 0.
-- **Pantalla de carga nueva**, con un emblema animado, una barra con brillo y las fases de carga. Al empezar partida o pasar de capítulo, una cortina animada tapa el montaje del mundo.
-- **iPad y iPhone, rumbo a 60 fps**, con un perfil ligero para las GPU de Apple (iPad de 9.ª, 10.ª y 11.ª generación y iPhone).
+- **Toda la historia en grupo online.** En MODO ONLINE → JUGAR JUNTOS, el anfitrión elige la partida y la dificultad, los demás pulsan LISTO y todos entran a la vez.
+- **Avanzáis juntos:** portales, capítulos, pantalla de capítulo completado y vuelta al valle. Las cinemáticas las ve cada uno a su ritmo y el juego espera a todos.
+- **Los mismos enemigos dentro y fuera de los capítulos**, con reanimación en cualquier sitio.
+- **Misiones secundarias y santuarios en grupo**, y cada uno cobra su recompensa.
+- **PARTIDAS ONLINE:** un apartado nuevo para las partidas de grupo, que no toca tu partida en solitario.
+
+En la 3.14.0 llegaron el inicio y las cargas sin tirones, y el perfil para iPad y iPhone rumbo a 60 fps.
 
 El historial completo está en [juego/CAMBIOS.md](juego/CAMBIOS.md).
 
@@ -96,7 +100,9 @@ El historial completo está en [juego/CAMBIOS.md](juego/CAMBIOS.md).
 
 **Multijugador**
 - **Cooperativo local:** teclado, mando, mando + mando o teclado + teclado. Admite mandos de Xbox, PlayStation, Switch y genéricos, con asistente de calibración.
-- **Online:** salas privadas con código y sala pública, de hasta 4 jugadores. Hay capítulos en cooperativo contra los mismos enemigos, con reanimación, y una **arena PvP** de todos contra todos.
+- **JUGAR JUNTOS (online):** toda la historia en grupo, de hasta 4 jugadores. Misma dificultad, inicio a la vez, capítulos, misiones y santuarios compartidos, y los mismos enemigos en el valle y en los capítulos. Si el anfitrión se va, otro toma el relevo.
+- **PARTIDAS ONLINE:** hasta 5 partidas de grupo guardadas aparte de la partida en solitario.
+- **Online libre:** salas privadas con código y sala pública, cooperativo por capítulos y una **arena PvP** de todos contra todos.
 
 **Rendimiento**
 - **Escalado inteligente:** resolución dinámica con filtro de nitidez para mantener la fluidez.
@@ -160,7 +166,7 @@ En Windows o Mac también puedes hacer doble clic en `juego/INICIAR_WINDOWS.bat`
 │  │  ├─ logic_a.js       núcleo: jugador, enemigos, daño, guardado, perfil Apple
 │  │  ├─ r3_*.js          motor 3D: render, escena, mundo, personajes
 │  │  ├─ x_*.js           sistemas: terreno, bosque, cuerpo, pasos, combate,
-│  │  │                   cooperativo, online, táctil, cinemáticas, transiciones, firma…
+│  │  │                   cooperativo, online, grupo (JUGAR JUNTOS), táctil, cinemáticas, firma…
 │  │  └─ logic_b.js       menús, interfaz y bucle principal
 │  ├─ lib/                Three.js r187
 │  ├─ assets/             texturas, modelos, cielos HDR, efectos y manifiesto de firma

@@ -90,6 +90,7 @@ function olDrop(){for(const R of OL.peers.values()){olHide(R);if(R.h)OL.pool.pus
 function olState(){
   const o={};for(const k of OL_KEYS)o[k]=null;
   o.v=1;o.n=olNick();o.sala=OL.sala||null;o.z=olZone();
+  o.pt=ptState();
   if(o.z==='menu'||!G||!G.p){o.tk=CO.tk;return o}
   const p=G.p,r1=x=>Math.round((x||0)*10)/10,r2=x=>Math.round((x||0)*100)/100;
   o.x=r1(p.x);o.y=r1(p.y);o.f=r2(p.face);o.w=typeof wpnKey==='function'?wpnKey():'espada';o.s=SKINS[SV.skin]?SV.skin:'azul';
@@ -101,7 +102,7 @@ function olState(){
 function olPres(force){
   const L=OL.lobby;if(!L)return;
   const tgt=OL.room||(OL.fb&&OL.sala?L:null),full=olState();
-  if(tgt){const s=JSON.stringify(full);if(force||s!==OL.last){OL.last=s;tgt.presence(full).catch(()=>{})}}
+  if(tgt){const s=JSON.stringify(full);if(force||s!==OL.last){OL.last=s;tgt.presence(full).catch(e=>{OL.lastErr=String(e&&e.message||e).slice(0,80)})}}
   if(tgt!==L){const lo={};for(const k of OL_KEYS)lo[k]=null;lo.v=1;lo.n=full.n;lo.sala=full.sala;const s=JSON.stringify(lo);if(force||s!==OL.lastL){OL.lastL=s;L.presence(lo).catch(()=>{})}}
 }
 /* acciones del jugador local: se detectan mirando su estado, sin tocar el combate */
@@ -130,6 +131,7 @@ function olPump(dt){
   if(press.KeyY&&state==='play'&&OL.sala)olEmote(0);
   for(const f of OL.feed)f.t-=dt;OL.feed=OL.feed.filter(f=>f.t>0);if(OL.meEmoT>0)OL.meEmoT-=dt;
   try{coTick(dt)}catch(e){if(!CO.warn){CO.warn=1;console.warn('coop',e)}}
+  try{ptTick(dt)}catch(e){if(!PT.warn){PT.warn=1;console.warn('grupo',e)}}
   if(OL.quiet&&performance.now()>OL.quiet){OL.quiet=0;const live=new Set((OL.room||OL.lobby).peers().map(p=>p.peer));for(const [k,R] of OL.peers)if(R.miss&&!live.has(k))olGone(k,R)}
   for(const R of OL.peers.values()){if(R.emoT>0)R.emoT-=dt;
     if(R.pend.length){for(const a of R.pend)a.t-=dt;for(const a of R.pend)if(a.t<=0&&state==='play'&&R.vis&&!coIn(R)&&!(G&&G.pvp))olAssist(R.q,a.c,a.kind);R.pend=R.pend.filter(a=>a.t>0)}}
@@ -174,6 +176,7 @@ function olRecv(R,pr){
   if(ar(pr.e,2)){if(R.seq.e!=null&&pr.e[0]!==R.seq.e){const s=OL_EMO[clamp(olNum(pr.e[1],0,9)|0,0,OL_EMO.length-1)];R.emo=s;R.emoT=3;olFeed(R.name+': '+s,R.col);sfx('select')}R.seq.e=pr.e[0]}
   R.P=P;
   try{coRecv(R,pr)}catch(e){if(!CO.warn){CO.warn=1;console.warn('coop',e)}}
+  try{ptRecv(R,pr)}catch(e){if(!PT.warn){PT.warn=1;console.warn('grupo',e)}}
 }
 /* golpe de un compañero: daña a los enemigos de este jugador que estén a su alcance */
 function olAssist(q,c,kind){
@@ -288,12 +291,14 @@ function drawOnline(){
   txt(OL.sala===OL_PUB?'SALA PÚBLICA · PLAZA':'SALA  '+OL.sala.toUpperCase(),480,148,26,'#7dffb0','center',true,FSER);
   if(OL.sala!==OL_PUB)uiBtn('COPIAR INVITACIÓN',380,166,200,30,olCopy,{sz:12});
   const rows=[['Tú',olZoneName(olZone()),'#7db8ff']];for(const R of OL.peers.values())if(R.P)rows.push([R.name,olZoneName(R.P.z)+(R.P.d?' · caído':''),R.col]);
-  rows.slice(0,8).forEach((r,i)=>{const y=214+i*17;ctx.fillStyle=r[2];ctx.beginPath();ctx.arc(320,y,4,0,PI*2);ctx.fill();txt(r[0],332,y,12,'#fff','left',false);txt(r[1],640,y,11,'#9fb4ff','right',false)});
+  rows.slice(0,5).forEach((r,i)=>{const y=214+i*17;ctx.fillStyle=r[2];ctx.beginPath();ctx.arc(320,y,4,0,PI*2);ctx.fill();txt(r[0],332,y,12,'#fff','left',false);txt(r[1],640,y,11,'#9fb4ff','right',false)});
   if(rows.length===1)txt('Esperando compañeros: comparte el código de la sala.',480,240,11,'#8890a8','center',false);
-  OL_EMO.forEach((s,i)=>uiBtn(s,200+(i%3)*190,352+((i/3)|0)*38,180,32,()=>olEmote(i),{sz:13}));
+  uiBtn(PT.stage==='off'?(ptInvites().length?'JUGAR JUNTOS  · ¡INVITACIÓN!':'JUGAR JUNTOS'):ptOn()?'JUGAR JUNTOS · EN MARCHA':'JUGAR JUNTOS · GRUPO',270,334,200,30,ptOpen,{sz:11});
+  uiBtn('PARTIDAS ONLINE',490,334,200,30,()=>uiOpen('oslots'),{sz:12});
+  OL_EMO.forEach((s,i)=>uiBtn(s,182+i*100,372,96,30,()=>olEmote(i),{sz:11}));
   uiBtn('SALIR DE LA SALA',380,428,200,28,()=>olLeave(),{sz:12});
   coPanelBtns();
-  txt('En el mismo capítulo peleáis contra los mismos enemigos · En la arena, todos contra todos · Tecla Y: saludar',480,338,9,'#8890a8','center',false);
+  txt('JUGAR JUNTOS: toda la historia en grupo · En la arena, todos contra todos · Tecla Y: saludar',480,416,9,'#8890a8','center',false);
   back();
 }
 
