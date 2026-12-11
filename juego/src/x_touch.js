@@ -19,6 +19,7 @@ const TB=[
  {c:'KeyQ',x:612,y:404,r:20,l:'INTEL.',pw:1},
  {c:'KeyE',x:650,y:370,r:20,l:'CREAT.',pw:1},
  {c:'KeyR',x:696,y:348,r:20,l:'INNOV.',pw:1},
+ {c:'KeyB',x:916,y:296,r:26,l:'EQUIPO',show:()=>typeof tcCanPress==='function'&&tcCanPress(),col:'#7dffb0'},
  {c:'KeyG',x:764,y:318,r:27,l:'MAESTRO',show:()=>G.p&&(G.p.fury||0)>=100,col:'#ffb347'},
  {c:'KeyH',x:600,y:462,r:21,l:'RECARGA',show:()=>typeof canRech==='function'&&canRech(),col:'#7dffa0'},
  {c:'Enter',x:840,y:344,r:28,l:'',show:()=>!!G.near||!!CO.rvR,ctx:1,col:'#7dffb0'},

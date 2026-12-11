@@ -201,7 +201,7 @@ function hurtP2(n,sx,sy,src){
 }
 /* los enemigos comunes persiguen al jugador más cercano */
 function coopTgt(e){let b=G.p,bd=G.p.dead?1e9:hyp(G.p.x-e.x,G.p.y-e.y);const q=G.p2;if(q&&!q.dead&&coopOn()&&(e.type==='ev'||e.type==='ta'||e.type==='es')){const d=hyp(q.x-e.x,q.y-e.y);if(d<bd){bd=d;b=q}}
-  if(e.type!=='imp')for(const o of coTargets()){const d=hyp(o.x-e.x,o.y-e.y);if(d<bd){bd=d;b=o}}return b}
+  if(e.type!=='imp'){const L=coTargets();if(L.length){let bc=tcTgtCost(b,bd);for(const o of L){const d=hyp(o.x-e.x,o.y-e.y),c=tcTgtCost(o,d);if(c<bc){bc=c;b=o}}tcTgtAdd(b)}}return b}
 function coopCam(){const q=G.p2;if(!q||!coopOn()||state!=='play')return 0;return clamp((hyp(q.x-G.p.x,q.y-G.p.y)-50)/200,0,1)}
 
 /* ---------------- 3D y HUD ---------------- */

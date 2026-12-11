@@ -282,7 +282,7 @@ function plusHUD(){
   if(G.pet&&G.petOK===false&&G.L.world&&G.petCD<1e8)txt('Chispa se recarga: '+Math.ceil(G.petCD)+' s',16,128,10,'#8fb8c8');
 }
 function plusSync(dt,cam){
-  skySync(cam);cineSync(dt,cam);biomeSync(dt,cam);petSync(dt);combatSync(dt);coopSync(dt);try{olSync(dt)}catch(e){if(!OL.e2){OL.e2=1;console.warn('online',e)}}avSync(dt);
+  skySync(cam);cineSync(dt,cam);biomeSync(dt,cam);petSync(dt);combatSync(dt);coopSync(dt);try{olSync(dt)}catch(e){if(!OL.e2){OL.e2=1;console.warn('online',e)}}try{tcSync(dt)}catch(e){if(!TC.e2){TC.e2=1;console.warn('equipo',e)}}avSync(dt);
   const p=G.p;
   if(isNight())for(const e of G.enemies)if(e.night&&!e.dead)glow(e.x/T,.7,e.y/T,1.5,'#5a7cff',.22+.06*Math.sin(tt*5+e.t));
   if(p.ult){const q=.5+.5*Math.sin(tt*24);glow(p.x/T,.9,p.y/T,2.6,'#ffb347',.4+.15*q);ringFx(p.x/T,.06,p.y/T,1.2+q*.15,'#ffb347',.7);if(p.ult.n===0){const k=clamp(p.ult.t/.5,0,1);ringFx(p.x/T,.08,p.y/T,2.6*(1-k)+.3,'#fff2a0',k)}}

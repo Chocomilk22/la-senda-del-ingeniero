@@ -12,7 +12,7 @@
    ===================================================================== */
 const PT={stage:'off',id:'',lead:0,lname:'',rdy:false,dif:'normal',src:'new',osi:-1,gid:'',sn:0,evs:[],req:[],rq:0,seen:{},
   h:null,lh:null,hT:0,go:null,paid:{},mates:[],gate:0,gateT0:0,gok:0,cr:0,nClear:0,leadMiss:0,pend:null,delT:0,delI:-1};
-const PT_MAX=5,PT_TYPES=['go','ch','cl','nx','rt','vw','end','qa','qp','qx','qd','sd'];
+const PT_MAX=5,PT_TYPES=['go','ch','cl','nx','rt','vw','end','qa','qp','qx','qd','sd','vv'];
 const PT_SRC={new:'Partida nueva',oslot:'Partida online guardada',solo:'Copia de tu partida en solitario'};
 
 function ptOn(){return PT.stage==='juego'}
@@ -21,7 +21,7 @@ function ptMembers(){const L=[];if(PT.stage==='off')return L;for(const R of OL.p
 function ptLeadR(){for(const R of OL.peers.values())if(R.P&&R.tk===PT.lead&&R.pt&&R.pt.i===PT.id)return R;return null}
 function ptInvites(){const L=[];if(PT.stage!=='off')return L;for(const R of OL.peers.values())if(R.P&&R.tk&&R.pt&&R.pt.s==='l'&&R.pt.L===R.tk)L.push(R);return L}
 function ptRunning(){const L=[];if(PT.stage!=='off')return L;for(const R of OL.peers.values())if(R.P&&R.tk&&R.pt&&R.pt.s==='j'&&R.pt.L===R.tk)L.push(R);return L}
-function ptReset(){Object.assign(PT,{late:false,leadAt:0,hAt:0,adT:0,adCD:0,stage:'off',id:'',lead:0,lname:'',rdy:false,src:'new',osi:-1,gid:'',sn:0,evs:[],req:[],rq:0,seen:{},h:null,lh:null,go:null,paid:{},mates:[],gate:0,gok:0,cr:0,pend:null})}
+function ptReset(){Object.assign(PT,{vvGo:null,late:false,leadAt:0,hAt:0,adT:0,adCD:0,stage:'off',id:'',lead:0,lname:'',rdy:false,src:'new',osi:-1,gid:'',sn:0,evs:[],req:[],rq:0,seen:{},h:null,lh:null,go:null,paid:{},mates:[],gate:0,gok:0,cr:0,pend:null})}
 function ptNames(){return ptMembers().map(R=>R.name)}
 
 /* ---------------- presencia ---------------- */
@@ -276,6 +276,7 @@ function drawParty(){
 function ptDraw(){
   if(PT.go&&UI.panel!=='party'){const n=Math.max(1,Math.ceil((PT.go.at-performance.now())/1000));ctx.fillStyle='rgba(4,6,18,.55)';ctx.fillRect(0,200,960,110);txt('¡JUGAR JUNTOS! Empezamos en '+n,480,255,30,'#7dffb0','center',true,FSER)}
   if(typeof ptGateDraw==='function')ptGateDraw();
+  if(typeof tcHUD==='function'){tcHUD();tcDraw()}
 }
 
 /* ---------------- la historia juntos: portales, puerta, continuar ---------------- */
@@ -290,6 +291,7 @@ function ptGateTick(dt){
   if(!ptOn())return;
   if(PT.gate&&PT.gok<PT.gate&&ptMeReady()){PT.gok=PT.gate;OL.wantAct=true}
   if(PT.chGo&&performance.now()>=PT.chGo.at){const c=PT.chGo;PT.chGo=null;ptGoChapter(c.li,c.sn)}
+  if(PT.vvGo&&performance.now()>=PT.vvGo.at){const v=PT.vvGo;PT.vvGo=null;ptGoValley(v.sn)}
   /* pantalla de capítulo completado: el anfitrión continúa cuando todos están listos (o a los 30 s) */
   if(ptLead()&&PT.clSn&&PT.nxFor!==PT.clSn){
     const M=ptMembers().filter(R=>R.pt.s==='j'),me=PT.cr>=PT.clSn,ready=M.filter(R=>R.pt.c>=PT.clSn).length+(me?1:0);
@@ -332,6 +334,7 @@ PT_APPLY.nx=(a,sn)=>{
 };
 function ptGateDraw(){
   if(!ptOn())return;
+  if(PT.vvGo){const n=Math.max(1,Math.ceil((PT.vvGo.at-performance.now())/1000));txt('Volvéis al valle con el grupo · '+n,480,120,18,'#ffe9a0','center',true,FSER)}
   if(PT.chGo){const n=Math.max(1,Math.ceil((PT.chGo.at-performance.now())/1000));txt((PT.chGo.by?PT.chGo.by+' entra':'Entráis')+' al capítulo '+(PT.chGo.li+1)+' · '+n,480,120,18,'#7dffb0','center',true,FSER)}
   const W=ptWaitingFor();
   if(W.length&&state==='play'){const left=Math.max(0,Math.ceil(30-(performance.now()-PT.gateT0)/1000));ctx.fillStyle='rgba(4,6,18,.55)';ctx.fillRect(0,236,960,64);
@@ -423,4 +426,18 @@ function ptRelay(dt){
   if(nl===CO.tk){PT.lname=olNick();PT.evs=[];PT.req=[];PT.seen={};PT.h=ptStory();PT.hT=0;banner('AHORA ERES EL ANFITRIÓN DEL GRUPO','#7dffb0',2.6)}
   else{const R=M.find(x=>x.tk===nl);PT.lname=R?R.name:'…';PT.req=[]}
   msg((was?was+' salió del grupo. ':'')+'Anfitrión: '+PT.lname,3);OL.wantAct=true;
+}
+
+/* ---------------- el anfitrión vuelve al valle con todo el grupo ---------------- */
+function ptCanReturn(){return ptOn()&&ptLead()&&!!(G&&G.L&&!G.L.world)&&state!=='clear'&&state!=='victory'&&!PT.vvGo}
+PT_REQ.vv=(R)=>{if(R||!ptCanReturn())return;ptEmit('vv',G.lvl|0)};
+PT_APPLY.vv=(a,sn)=>{
+  if(!G||!G.L||G.L.world||state==='clear'||state==='victory')return;
+  PT.vvGo={at:performance.now()+5000,sn};banner('EL ANFITRIÓN VUELVE AL VALLE CON EL GRUPO','#ffe9a0',2.6);sfx('select');
+};
+function ptGoValley(sn){
+  if(!G||!G.L||G.L.world||state==='clear'||state==='victory')return;
+  if(CINE)cineEnd();UI.panel=null;if(state!=='play'){state='play';FADE.fn=null}
+  const go=()=>{G.score=G.lvScore;G.capital=G.lvCap;G.hp=Math.max(G.hp,G.p.hp);G.p.dead=false;G.p.downT=0;enterWorld({at:G.lvl});PT.inCh=0;PT.clSn=0;PT.cr=0;ptGateOpen(sn)};
+  if(!FADE.fn&&state==='play')fadeTo(go);else go();
 }

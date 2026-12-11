@@ -1,5 +1,20 @@
 # La Senda del Ingeniero · Cambios
 
+## 3.16.0 · Combate en equipo y combos de dúo y cuarteto
+- **VOLVER AL VALLE CON EL GRUPO:** en la pausa, dentro de un capítulo, el anfitrión puede llevar a todo el grupo de vuelta al valle. Todos reciben un aviso de 5 s y el capítulo queda sin completar.
+- **Pelear juntos rinde más** (capítulos en cooperativo y valle en grupo):
+  - **Ataque coordinado:** golpear al mismo enemigo que un compañero, en menos de 2 s, hace +25 % de daño y sube el contador **COMBO DE GRUPO ×N**.
+  - **Remate en equipo:** si un compañero aturde a un enemigo, cualquiera puede rematarlo con el ataque pesado, también los invitados.
+  - **Formación:** con un compañero cerca recibes un 10 % menos de daño y recuperas energía un 30 % más rápido.
+  - **Reparto:** los enemigos se reparten entre los jugadores en vez de ir todos a por uno.
+  - El daño de los invitados ya no recibe dos veces la bendición «El Valor».
+- **SINCRONÍA y COMBOS DE EQUIPO:**
+  - La barra de SINCRONÍA se llena con golpes coordinados, remates en equipo y reanimaciones.
+  - Con la barra llena, uno lanza el combo (B, LT+RT o el botón táctil EQUIPO) y los demás tienen 3 s para unirse.
+  - **Dúo «Doble Engranaje»:** los dos héroes se cruzan en X y un engranaje de oro gigante cae y estalla.
+  - **Trío o cuarteto «Gran Circuito»:** los héroes forman un círculo unido por rayos, se enciende una runa gigante y sube un pilar de luz.
+  - La cinemática dura unos 4 s y la ven todos los jugadores de la zona. Daña y aturde a todos los enemigos cercanos y a los jefes les quita un porcentaje de su vida.
+
 ## 3.15.0 · JUGAR JUNTOS: toda la historia en grupo online
 - Botón nuevo **JUGAR JUNTOS** en MODO ONLINE:
   - El anfitrión crea el grupo y elige la partida (nueva, una de sus PARTIDAS ONLINE o una copia de su partida en solitario) y la dificultad.

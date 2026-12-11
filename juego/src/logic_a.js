@@ -466,8 +466,9 @@ function cutGrass(g){
 }
 /* ---- daño ---- */
 function hurtEnemy(e,d,a,kb,pierce,stm){
-  if(e.dead)return;if(blessK('valor'))d*=1.2;
+  if(e.dead)return;if(blessK('valor')&&!CO.net)d*=1.2;   /* el invitado ya aplicó su bendición */
   if(e.pvp){coPvpHit(e,d,a,kb);return}if(e.mir&&CO.role==='guest'){coHitSend(e,d,a,kb,pierce,stm);return}
+  if(CO.role==='host')d=tcCoord(e,d);
   if(e.type==='dd'&&e.st==='v')return;
   if(e.type==='imp'&&!pierce&&e.shield&&Math.abs(angD(a+PI,e.face))<1.25){
     sfx('block');e.flash=.05;for(let i=0;i<5;i++)part(e.x-Math.cos(a)*6,e.y-Math.sin(a)*6,'#c8d8ff',60);
@@ -501,6 +502,7 @@ function killEnemy(e){
     else if(Math.random()<.18)bubble(G.p,QUIPS[(Math.random()*QUIPS.length)|0],1.6,{col:'#bfe8ff',h:1.85})}
 }
 function hurtPlayer(n,sx,sy,kind,src){
+  if(TC.fm&&n>0&&!G.pvp){TC.acc=(TC.acc||0)+n*.1;const cut=Math.floor(TC.acc);if(cut>0){TC.acc-=cut;n=Math.max(0,n-cut);if(!n){fl(G.p.x,G.p.y-24,'¡FORMACIÓN!','#ffe9a0');return false}}}
   const p=G.p;
   if(p.inv>0||p.dead||p.ult||SIGN.god||state!=='play')return false;
   const a=Math.atan2(sy-p.y,sx-p.x);
@@ -569,7 +571,7 @@ function updatePlayer(dt){
   if(p.downT>0||(G.pvp&&p.dead)){coDownTick(dt);return}
   p.inv=Math.max(0,p.inv-dt);p.flash=Math.max(0,p.flash-dt);p.rollCD-=dt;p.ecd-=dt;p.rcd-=dt;
   p.sw=Math.max(0,p.sw-dt*(p.axe?1.15:W().spd));p.comboT-=dt;if(p.rl>0)p.rl-=dt;
-  p.en=Math.min(100,p.en+(7+2.5*upLv('energia')+Math.min(G.streak,20)*0.35)*avEnK()*dt);
+  p.en=Math.min(100,p.en+(7+2.5*upLv('energia')+Math.min(G.streak,20)*0.35)*avEnK()*(TC.fm?1.3:1)*dt);
   if(p.ult){ultTick(dt);return}
   if(pr('KeyG')&&(p.fury||0)>=100&&p.rl<=0&&p.jmp<=0&&p.spin<=0)ultStart();
   if(p.ult)return;

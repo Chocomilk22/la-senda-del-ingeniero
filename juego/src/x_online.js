@@ -132,6 +132,7 @@ function olPump(dt){
   for(const f of OL.feed)f.t-=dt;OL.feed=OL.feed.filter(f=>f.t>0);if(OL.meEmoT>0)OL.meEmoT-=dt;
   try{coTick(dt)}catch(e){if(!CO.warn){CO.warn=1;console.warn('coop',e)}}
   try{ptTick(dt)}catch(e){if(!PT.warn){PT.warn=1;console.warn('grupo',e)}}
+  try{tcTick(dt)}catch(e){if(!TC.warn){TC.warn=1;console.warn('equipo',e)}}
   if(OL.quiet&&performance.now()>OL.quiet){OL.quiet=0;const live=new Set((OL.room||OL.lobby).peers().map(p=>p.peer));for(const [k,R] of OL.peers)if(R.miss&&!live.has(k))olGone(k,R)}
   for(const R of OL.peers.values()){if(R.emoT>0)R.emoT-=dt;
     if(R.pend.length){for(const a of R.pend)a.t-=dt;for(const a of R.pend)if(a.t<=0&&state==='play'&&R.vis&&!coIn(R)&&!(G&&G.pvp))olAssist(R.q,a.c,a.kind);R.pend=R.pend.filter(a=>a.t>0)}}
@@ -190,6 +191,7 @@ function olAssist(q,c,kind){
 /* ---------------- 3D ---------------- */
 function olHide(R){R.vis=false;const h=R.h;if(h)for(const o of [h.root,h.sword,h.shield,h.cape,h.hat,h.ballFx])if(o)o.visible=false}
 function olStep(R,dt){
+  if(R.cine){heroAnim(R.q,dt);return}   /* lo mueve la cinemática del combo de equipo */
   const q=R.q,P=R.P,now=performance.now()/1000,age=Math.min(.25,now-R.tS);
   const tx=R.tx+R.vx*age,ty=R.ty+R.vy*age;
   if(R.snap||hyp(tx-q.x,ty-q.y)>14*T){q.x=tx;q.y=ty;if(q.an){q.an.px=tx;q.an.py=ty;q.an.vx=0;q.an.vy=0}R.snap=false}

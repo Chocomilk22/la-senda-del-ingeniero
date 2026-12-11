@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versi%C3%B3n-3.15.0-ffd84a?labelColor=0b0a24">
+  <img alt="Versión" src="https://img.shields.io/badge/versi%C3%B3n-3.16.0-ffd84a?labelColor=0b0a24">
   <img alt="Three.js r187" src="https://img.shields.io/badge/Three.js-r187-5ad8ff?logo=threedotjs&logoColor=white&labelColor=0b0a24">
   <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2-990000?logo=webgl&logoColor=white&labelColor=0b0a24">
   <img alt="Plataformas" src="https://img.shields.io/badge/iPad%20%C2%B7%20iPhone%20%C2%B7%20PC%20%C2%B7%20Mando-compatible-c9b8ff?labelColor=0b0a24">
@@ -69,6 +69,14 @@ Capturas reales del juego a 1920×1080, con la calidad **Ultra**.
 
 > En Render (plan gratuito) el servidor se duerme si nadie juega. La primera conexión online del día puede tardar hasta un minuto.
 
+## Novedades de la 3.16.0 · Combate en equipo
+
+- **Combos de equipo con cinemática:** al pelear juntos se llena la barra de **SINCRONÍA**. Con ella llena, uno lanza el combo y los demás se unen en 3 s:
+  - **Dúo «Doble Engranaje»**, con un engranaje de oro gigante.
+  - **Trío o cuarteto «Gran Circuito»**, con rayos, una runa y un pilar de luz.
+- **Ataque coordinado** (+25 %), **remate en equipo**, **formación** (−10 % de daño) y reparto de enemigos.
+- **VOLVER AL VALLE CON EL GRUPO:** el anfitrión puede sacar a todos de un capítulo.
+
 ## Novedades de la 3.15.0 · JUGAR JUNTOS
 
 - **Toda la historia en grupo online.** En MODO ONLINE → JUGAR JUNTOS, el anfitrión elige la partida y la dificultad, los demás pulsan LISTO y todos entran a la vez.
@@ -102,6 +110,7 @@ El historial completo está en [juego/CAMBIOS.md](juego/CAMBIOS.md).
 - **Cooperativo local:** teclado, mando, mando + mando o teclado + teclado. Admite mandos de Xbox, PlayStation, Switch y genéricos, con asistente de calibración.
 - **JUGAR JUNTOS (online):** toda la historia en grupo, de hasta 4 jugadores. Misma dificultad, inicio a la vez, capítulos, misiones y santuarios compartidos, y los mismos enemigos en el valle y en los capítulos. Si el anfitrión se va, otro toma el relevo.
 - **PARTIDAS ONLINE:** hasta 5 partidas de grupo guardadas aparte de la partida en solitario.
+- **Combate en equipo:** ataque coordinado, remate en equipo, formación, la barra de SINCRONÍA y combos de dúo y cuarteto con cinemática.
 - **Online libre:** salas privadas con código y sala pública, cooperativo por capítulos y una **arena PvP** de todos contra todos.
 
 **Rendimiento**
@@ -129,6 +138,7 @@ El historial completo está en [juego/CAMBIOS.md](juego/CAMBIOS.md).
 | Mapa · Inventario · Objeto rápido | TAB · U · X | — |
 | Cámara · Modo foto · Pausa | C/V · O · P | Stick derecho · — · Menú |
 | Saludar (online) | Y | — |
+| Combo de equipo (online, con la SINCRONÍA llena) | B | LT + RT |
 
 - **Mando:** los botones se cambian en **Pausa → Mando y cooperativo**.
 - **Pantalla táctil:** si tocas la pantalla sin teclado ni mando, el juego ofrece controles táctiles: joystick a la izquierda, botones a la derecha y arrastre para la cámara. Se cambian en **Configuración → Controles táctiles**.

@@ -79,7 +79,7 @@ function drawHUD(){
   if(state==='play')drawBubbles();
   if(L.world&&(state==='play'||state==='map'))drawWorldHUD();
   if(G.lvl===0&&G.time<20&&state==='play'&&!tchVisible()&&!padOn()){
-    const l=['WASD: mover · Shift/L: rodar en bola (quieto = atrás)','J/Espacio: espada (combo x3) · mantén J: carga giratoria','K: escudo (gira con WASD) · K+J: golpe de escudo','Z (mantén): fijar objetivo · F: salto de ataque','Q: Inteligencia · E: Creatividad · R: Innovación','I: ataque pesado · 1-4: armas · T: lanzar/recuperar hacha','G: Golpe Maestro (con la furia llena) · O: modo foto','C/V o ratón: cámara · TAB: mapa · ENTER: hablar/entrar','U: inventario · X: objeto rápido · nada en los lagos'];
+    const l=['WASD: mover · Shift/L: rodar en bola (quieto = atrás)','J/Espacio: espada (combo x3) · mantén J: carga giratoria','K: escudo (gira con WASD) · K+J: golpe de escudo','Z (mantén): fijar objetivo · F: salto de ataque','Q: Inteligencia · E: Creatividad · R: Innovación','I: ataque pesado · 1-4: armas · T: lanzar/recuperar hacha','G: Golpe Maestro (con la furia llena) · O: modo foto','C/V o ratón: cámara · TAB: mapa · ENTER: hablar/entrar','U: inventario · X: objeto rápido · nada en los lagos',...(OL.sala?['B: combo de equipo (online, con la SINCRONÍA llena)']:[])];
     rr(552,352,392,176,10);ctx.fillStyle='rgba(10,8,30,.55)';ctx.fill();
     l.forEach((s,i)=>txt(s,564,368+i*18,11.5,'#dfe6ff'));
   }
@@ -491,6 +491,7 @@ function drawPause(){
   txt('PAUSA',480,56,32,'#ffd84a','center');if(PAUSEWHY)txt('Pausado por: '+PAUSEWHY,944,524,10,'rgba(200,215,255,.6)','right',false);
   const it=[['CONTINUAR  [P]',()=>{state='play'}],['GUARDAR PARTIDA',()=>{saveGame();sfx('coin');uiToast('Partida guardada')}],['INVENTARIO  [U]',()=>{uiOpen('inv');UI.avTab=0}],['MODO FOTO  [O]',()=>{state='play';if(!photoStart())uiToast('Espera a que el héroe esté quieto')}],
     ['ARSENAL  (1-4)',()=>uiOpen('arsenal')],['MANDO Y COOPERATIVO',()=>uiOpen('mando')],['MODO ONLINE'+(OL.sala?'  · '+(OL.sala===OL_PUB?'PLAZA':OL.sala.toUpperCase()):''),olOpen],['ESTUDIO DE VOCES',()=>uiOpen('studio')],['LOGROS  '+achN()+'/'+ACH.length,()=>uiOpen('ach')],['FIRMA DEL CREADOR',()=>uiOpen('firma')],['CONFIGURACIÓN',()=>uiOpen('settings')],['TIENDA Y CASILLERO',()=>uiOpen('shop')],['SALIR AL MENÚ',()=>uiOpen('confirm')]];
+  if(ptCanReturn())it.push(['VOLVER AL VALLE CON EL GRUPO',()=>{ptReq('vv');UI.panel=null;state='play'}]);
   if(!G.L.world&&!ptOn())it.push(['VOLVER AL VALLE',()=>{G.score=G.lvScore;G.capital=G.lvCap;G.hp=Math.max(G.hp,G.p.hp);enterWorld({at:G.lvl})}]);
   it.forEach((b,k)=>uiBtn(b[0],320,76+k*30,320,26,b[1],{sz:13}));
   txt(G.L.world?'Guardar conserva tu progreso en el valle':'Guardar conserva el capítulo y el valle',480,518,12,'#9bb','center');

@@ -59,15 +59,16 @@ function coState(){
   if(CO.rvs.length)o.rv=CO.rvs;
   if(G.pvp){o.pl=CO.lives;o.pr=CO.round;o.pK=CO.kills2;if(CO.ph.length)o.ph=CO.ph;if(CO.pk.length)o.pk=CO.pk;return o}
   if(!coChap(CO.z))return o;
+  tcState(o);
   if(CO.role==='guest'){if(CO.hits.length)o.ch=CO.hits;if(CO.cgets.length)o.cg=CO.cgets}
-  else if(CO.role==='host')o.co=coSnap();
+  else if(CO.role==='host'){o.co=coSnap();tcSnap(o.co)}
   return o;
 }
 function coSnap(){
   const ps=coPeers(),pl=[G.p,...ps.map(R=>R.q)],lim=OL.tr==='claude'?14:26,plim=OL.tr==='claude'?6:14,r1=v=>Math.round(v);
   const near=e=>{let d=1e9;for(const q of pl)d=Math.min(d,hyp(q.x-e.x,q.y-e.y));return d};
   const es=G.enemies.filter(e=>!e.dead&&!e.pvp&&!e.loc&&CO_TC[e.type]).map(e=>[e,near(e)]).filter(a=>a[1]<34*T||a[0].type==='boss'||a[0].type==='imp').sort((a,b)=>a[1]-b[1]).slice(0,lim);
-  const E=es.map(([e])=>{if(!e.nid)e.nid=CO.nid++;const fl=(e.shield?1:0)|(e.ph2?2:0)|(e.spawnT>0?4:0)|(e.elite?8:0)|(e.stunT>0?16:0)|(e.night?32:0);
+  const E=es.map(([e])=>{if(!e.nid)e.nid=CO.nid++;const fl=(e.shield?1:0)|(e.ph2?2:0)|(e.spawnT>0?4:0)|(e.elite?8:0)|(e.stunT>0?16:0)|(e.night?32:0)|(e.stunned?64:0);
     return [e.nid,CO_TC[e.type],r1(e.x),r1(e.y),Math.round(e.hp*10),Math.round(e.max),Math.round((e.face||0)*100),String(e.st||'a').slice(0,6),fl,r1(e.r),String(e.mode||'').slice(0,6)]});
   const P=[];for(const q of G.projs){if(q.dead||q.from!=='e')continue;if(!q.nid)q.nid=CO.nid++;if(P.length>=plim)break;
     P.push([q.nid,r1(q.x),r1(q.y),r1(q.vx),r1(q.vy),Math.round((q.r||3)*10),Math.round((q.dmg||1)*10),String(q.c||'#ff4466').slice(0,9),Math.round((q.l||1)*10),String(q.kind||'').slice(0,8),q.home?Math.round(q.home*10):0])}
@@ -88,6 +89,7 @@ function coKilled(e){if(CO.role!=='host'||!e.nid)return;coPush(CO.kills,[++CO.ks
 function coRecv(R,pr){
   const tk=coN(pr.tk,1,4e9);if(!tk){R.tk=0;return}
   if(R.tk!==tk){R.tk=tk;R.last=null}
+  tcRecv(R,pr);
   const za=coN(pr.za,0,1e7)||0,est=performance.now()-za*1000;if(R.P&&(R.zc!==R.P.z||Math.abs(est-(R.cs||0))>1500)){R.zc=R.P.z;R.cs=est}
   R.dw=coN(pr.dw,0,99)||0;R.pl=coN(pr.pl,0,9);R.pr=coN(pr.pr,0,1e6)||0;R.pK=coN(pr.pK,0,9999)||0;
   const L=(a,n)=>Array.isArray(a)?a.filter(x=>Array.isArray(x)&&x.length>=n&&coN(x[0],0,1e9)!=null).slice(-24):[];
@@ -95,7 +97,7 @@ function coRecv(R,pr){
   if(!R.last){R.last={};for(const k in ev)R.last[k]=ev[k].reduce((m,x)=>Math.max(m,x[0]),0)}
   const fresh=k=>{const Lk=ev[k];if(!Lk.length)return[];const mx=Math.max(...Lk.map(x=>x[0]));if(mx<R.last[k]-100)R.last[k]=0;const o=Lk.filter(x=>x[0]>R.last[k]);R.last[k]=Math.max(R.last[k],mx);return o};
   /* reanimaciones dirigidas a mí */
-  for(const x of fresh('r'))if(x[1]===CO.tk&&G&&G.p&&G.p.downT>0)coRevive(R);
+  for(const x of fresh('r')){if(CO.role==='host')tcAdd(10);if(x[1]===CO.tk&&G&&G.p&&G.p.downT>0)coRevive(R)}
   /* PvP: golpes y derribos */
   const ph=fresh('p'),pk=fresh('k');
   if(G&&G.pvp&&R.P&&R.P.z==='pvp'){
@@ -106,13 +108,14 @@ function coRecv(R,pr){
   const hits=fresh('h'),gets=fresh('c');
   if(!G||!G.p||!coIn(R))return;
   if(CO.role==='host'){
-    CO.net=true;try{for(const x of hits){const e=G.enemies.find(o=>o.nid===x[1]&&!o.dead);if(!e)continue;
-      hurtEnemy(e,clamp((coN(x[2],0,999)||0)/10,0,40),(coN(x[3],-700,700)||0)/100,clamp(coN(x[4],0,900)||0,0,900),!!x[5],clamp((coN(x[6],0,99)||10)/10,0,6))}}finally{CO.net=false}
+    CO.net=true;CO.hitBy=R.tk;try{for(const x of hits){const e=G.enemies.find(o=>o.nid===x[1]&&!o.dead);if(!e)continue;
+      hurtEnemy(e,clamp((coN(x[2],0,999)||0)/10,0,40),(coN(x[3],-700,700)||0)/100,clamp(coN(x[4],0,900)||0,0,900),!!x[5],clamp((coN(x[6],0,99)||10)/10,0,6))}}finally{CO.net=false;CO.hitBy=null}
     for(const x of gets){const i=coN(x[1],0,11);if(i!=null&&G.tokens[i]&&!G.tokens[i].got)coTake(i,R)}
   }else if(CO.role==='guest'&&CO.host===R&&pr.co&&typeof pr.co==='object')coApply(R,pr.co);
 }
 function coApply(R,co){
   if(typeof co.z==='string'?co.z!==CO.z:coN(co.l,0,99)!==(G.lvl|0))return;if(G.pvp||(G.L.world&&!ptOn()))return;
+  try{tcApply(R,co)}catch(x){console.warn('equipo',x)}
   const now=performance.now(),hk=(coN(co.h,0,4e9)||0)+':';
   /* objetos del capítulo */
   const ts=Array.isArray(co.t)?co.t.filter(a=>Array.isArray(a)&&a.length>=2).slice(0,12):[];
@@ -138,7 +141,7 @@ function coApply(R,co){
       e.nid=nid;e.x=x;e.y=y;e.tx=x;e.ty=y;e.vx=0;e.vy=0;e.ts=now;
     }else{const dt=Math.max(.04,(now-(e.ts||now))/1000);let vx=(x-(e.tx==null?e.x:e.tx))/dt,vy=(y-(e.ty==null?e.y:e.ty))/dt;const v=hyp(vx,vy);if(v>420){vx*=420/v;vy*=420/v}e.vx=vx;e.vy=vy;e.tx=x;e.ty=y;e.ts=now}
     e.mir=true;e.hp=Math.max(.05,(coN(a[4],0,1e6)||0)/10);e.max=Math.max(1,coN(a[5],1,1e5)||e.max);e.face=(coN(a[6],-700,700)||0)/100;e.st=typeof a[7]==='string'?a[7].slice(0,6):'a';
-    const fl=coN(a[8],0,255)|0;e.shield=!!(fl&1);e.ph2=!!(fl&2);e.spawnT=fl&4?.3:0;e.elite=!!(fl&8);e.stunT=fl&16?.3:0;e.r=clamp(coN(a[9],2,60)||e.r,2,60);if(typeof a[10]==='string'&&a[10])e.mode=a[10].slice(0,6);
+    const fl=coN(a[8],0,255)|0;e.shield=!!(fl&1);e.ph2=!!(fl&2);e.spawnT=fl&4?.3:0;e.elite=!!(fl&8);e.stunT=fl&16?.3:0;e.stunned=!!(fl&64);e.r=clamp(coN(a[9],2,60)||e.r,2,60);if(typeof a[10]==='string'&&a[10])e.mode=a[10].slice(0,6);
     seen.add(nid);
   }
   for(const e of G.enemies)if(!e.dead&&!e.loc&&!seen.has(e.nid))e.dead=true;   /* fuera de alcance o propios del invitado */
@@ -231,7 +234,7 @@ function coReviveScan(dt,ps){
   CO.rvR=null;const p=G&&G.p;if(!p||p.dead||state!=='play'||!ps.length){CO.rvT=0;return}
   let b=null,bd=30;for(const R of ps)if(R.vis&&R.P.d&&R.dw>0){const d=hyp(R.q.x-p.x,R.q.y-p.y);if(d<bd){bd=d;b=R}}
   CO.rvR=b;if(!b){CO.rvT=0;return}
-  if(keys.Enter){CO.rvT+=dt;if(Math.random()<dt*20)part(b.q.x,b.q.y,'#7dffb0',50);if(CO.rvT>=1.4){CO.rvT=0;coPush(CO.rvs,[++CO.rs,b.tk],6);ring(b.q.x,b.q.y,36,'#7dffb0');sfx('heart');olFeed('Reanimaste a '+b.name,'#7dffb0')}}
+  if(keys.Enter){CO.rvT+=dt;if(Math.random()<dt*20)part(b.q.x,b.q.y,'#7dffb0',50);if(CO.rvT>=1.4){CO.rvT=0;coPush(CO.rvs,[++CO.rs,b.tk],6);if(CO.role==='host')tcAdd(10);ring(b.q.x,b.q.y,36,'#7dffb0');sfx('heart');olFeed('Reanimaste a '+b.name,'#7dffb0')}}
   else CO.rvT=Math.max(0,CO.rvT-dt*2);
 }
 
@@ -298,7 +301,7 @@ function coHUD(){
   if(p.downT>0){txt('CAÍDO · '+Math.ceil(p.downT)+' s',480,250,26,'#ff8aa0','center',true,FSER);txt('Espera a que un compañero te reanime',480,280,13,'#fff','center')}
   if(CO.rvR){const s=proj(CO.rvR.q.x/T,1.2,CO.rvR.q.y/T);const dev=typeof icDev==='function'?icDev():'kb',k=dev==='pad'?(icPadLab('interact')||'Ⓐ'):dev==='touch'?'ACCIÓN':'ENTER';
     txt('Mantén '+k+' para reanimar a '+CO.rvR.name,480,350,14,'#7dffb0','center',true);if(s&&CO.rvT>0)icRing(s[0],s[1],16,CO.rvT/1.4,'#7dffb0',4)}
-  if(ptOn())txt('GRUPO · '+(ptLead()?'eres el anfitrión':'anfitrión: '+(PT.lname||'…'))+' · '+(ptMembers().length+1)+' jugadores',944,168,10,'#7dffb0','right',false);
+  if(ptOn())txt('GRUPO · '+(ptLead()?'eres el anfitrión':'anfitrión: '+(PT.lname||'…'))+' · '+(ptMembers().length+1)+' jugadores',16,136,10,'#7dffb0','left',false);
   else if(CO.role!=='solo'&&coChap(CO.z))txt('COOPERATIVO · '+(CO.role==='host'?'eres el anfitrión':'anfitrión: '+(CO.host?CO.host.name:'…'))+' · '+(coGroupN()+1)+' jugadores',944,168,10,'#7dffb0','right',false);
 }
 function coPanelBtns(){

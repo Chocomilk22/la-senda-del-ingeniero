@@ -70,7 +70,7 @@ function execute(e){
   for(let i=0;i<30;i++)part(e.x,e.y,i%3?'#ffb347':'#ffffff',180);ring(e.x,e.y,70,'#ffb347');shockAt(e.x,e.y,1.6);sfx('nova');sfx('kill');
 }
 function stunAdd(e,v){
-  if(e.dead||e.type==='boss'||e.stunned)return;e.stnM=e.stnM||(e.max*1.6+3)*(e.type==='imp'?3:1);e.stn=(e.stn||0)+v;
+  if(e.dead||e.type==='boss'||e.stunned)return;e.stunBy=CO.hitBy||CO.tk;e.stnM=e.stnM||(e.max*1.6+3)*(e.type==='imp'?3:1);e.stn=(e.stn||0)+v;
   if(e.stn>=e.stnM){e.stn=0;e.stunned=true;e.stunT=e.type==='imp'?1.6:2.6;if(e.type==='imp'){e.st='stun';e.t2=1.6;e.shield=false}
     fl(e.x,e.y-e.r-12,'¡ATURDIDO!  I: remate','#ffe27a');ring(e.x,e.y,30,'#ffe27a');sfx('parry')}
 }
