@@ -48,7 +48,7 @@ function coTick(dt){
 function coZoneReset(){CO.role='solo';CO.host=null;CO.tkSig='';CO.gotMask=0;CO.door=false;CO.killed.clear();CO.pseen.clear();CO.rvR=null;CO.rvT=0}
 function coSolo(){if(CO.role==='guest')coPromote();CO.role='solo';CO.host=null}
 /* un invitado pasa a simular los enemigos que ya veía */
-function coPromote(){if(!G||!G.enemies)return;CO.nid=1+Math.max(CO.nid,0,...G.enemies.map(e=>e.nid||0),...CO.killed);for(const e of G.enemies){if(!e.mir)continue;e.mir=false;e.tx=null;if(e.cd==null)e.cd=1;if(!e.st)e.st='a'}}
+function coPromote(){if(!G||!G.enemies)return;CO.nid=1+Math.max(CO.nid,0,...G.enemies.map(e=>e.nid||0),...CO.killed);for(const e of G.enemies){if(!e.mir)continue;e.mir=false;e.tx=null;e.bf=null;if(e.cd==null)e.cd=1;if(!e.st)e.st='a'}}
 
 /* ---------------- envío ---------------- */
 function coZoneSync(){const z=olZone();if(z!==CO.z){CO.z=z;CO.zt=performance.now();coZoneReset()}}
@@ -68,7 +68,7 @@ function coSnap(){
   const ps=coPeers(),pl=[G.p,...ps.map(R=>R.q)],lim=OL.tr==='claude'?14:26,plim=OL.tr==='claude'?6:14,r1=v=>Math.round(v);
   const near=e=>{let d=1e9;for(const q of pl)d=Math.min(d,hyp(q.x-e.x,q.y-e.y));return d};
   const es=G.enemies.filter(e=>!e.dead&&!e.pvp&&!e.loc&&CO_TC[e.type]).map(e=>[e,near(e)]).filter(a=>a[1]<34*T||a[0].type==='boss'||a[0].type==='imp').sort((a,b)=>a[1]-b[1]).slice(0,lim);
-  const E=es.map(([e])=>{if(!e.nid)e.nid=CO.nid++;const fl=(e.shield?1:0)|(e.ph2?2:0)|(e.spawnT>0?4:0)|(e.elite?8:0)|(e.stunT>0?16:0)|(e.night?32:0)|(e.stunned?64:0);
+  const E=es.map(([e])=>{if(!e.nid)e.nid=CO.nid++;const fl=(e.shield?1:0)|(e.ph2?2:0)|(e.spawnT>0?4:0)|(e.elite?8:0)|(e.stunT>0?16:0)|(e.night?32:0)|(e.stunned?64:0)|(e.kd>0?128:0);
     return [e.nid,CO_TC[e.type],r1(e.x),r1(e.y),Math.round(e.hp*10),Math.round(e.max),Math.round((e.face||0)*100),String(e.st||'a').slice(0,6),fl,r1(e.r),String(e.mode||'').slice(0,6)]});
   const P=[];for(const q of G.projs){if(q.dead||q.from!=='e')continue;if(!q.nid)q.nid=CO.nid++;if(P.length>=plim)break;
     P.push([q.nid,r1(q.x),r1(q.y),r1(q.vx),r1(q.vy),Math.round((q.r||3)*10),Math.round((q.dmg||1)*10),String(q.c||'#ff4466').slice(0,9),Math.round((q.l||1)*10),String(q.kind||'').slice(0,8),q.home?Math.round(q.home*10):0])}
@@ -77,7 +77,7 @@ function coSnap(){
 }
 /* golpe de un invitado a un enemigo compartido: efecto inmediato y aviso al anfitrión */
 function coHitSend(e,d,a,kb,pierce,stm){
-  e.flash=.12;e.hp=Math.max(.05,e.hp-d);e.ha=a;
+  e.flash=.12;e.hp=Math.max(.05,e.hp-d);e.ha=a;hitReact(e,d,a,kb);
   for(let i=0;i<7;i++)part(e.x+Math.cos(a)*e.r*.4,e.y+Math.sin(a)*e.r*.4,i%2?'#fff2c0':'#ffffff',150);
   fl(e.x,e.y-e.r-4,'-'+(d%1?d.toFixed(1):d),'#fff');sfx('hit');G.hitstop=.05;G.shk=Math.max(G.shk,3);
   const p=G.p;G.streak++;G.streakT=3;p.en=Math.min(100,p.en+2);furyAdd(4);
@@ -138,9 +138,10 @@ function coApply(R,co){
       if(type==='boss'||type==='imp'){e=G.enemies.find(o=>o.type===type&&!o.dead&&!o.nid);if(!e){e=type==='boss'?mkBoss(G.L.bcfg):mkImp(G.L.bcfg);G.enemies.push(e)}}
       else{e=mk(type,x,y);G.enemies.push(e)}
       if(a[8]&32&&!e.night&&typeof nightify==='function')nightify(e);
-      e.nid=nid;e.x=x;e.y=y;e.tx=x;e.ty=y;e.vx=0;e.vy=0;e.ts=now;
-    }else{const dt=Math.max(.04,(now-(e.ts||now))/1000);let vx=(x-(e.tx==null?e.x:e.tx))/dt,vy=(y-(e.ty==null?e.y:e.ty))/dt;const v=hyp(vx,vy);if(v>420){vx*=420/v;vy*=420/v}e.vx=vx;e.vy=vy;e.tx=x;e.ty=y;e.ts=now}
-    e.mir=true;e.hp=Math.max(.05,(coN(a[4],0,1e6)||0)/10);e.max=Math.max(1,coN(a[5],1,1e5)||e.max);e.face=(coN(a[6],-700,700)||0)/100;e.st=typeof a[7]==='string'?a[7].slice(0,6):'a';
+      e.nid=nid;e.x=x;e.y=y;e.tx=x;e.ty=y;e.vx=0;e.vy=0;e.ts=now;e.bf=R.tL!=null?[{t:R.tL,x,y}]:null;
+    }else{const dt=Math.max(.04,(now-(e.ts||now))/1000);let vx=(x-(e.tx==null?e.x:e.tx))/dt,vy=(y-(e.ty==null?e.y:e.ty))/dt;const v=hyp(vx,vy);if(v>420){vx*=420/v;vy*=420/v}e.vx=vx;e.vy=vy;e.tx=x;e.ty=y;e.ts=now;if(R.tL!=null)olBuf(e.bf||(e.bf=[]),R.tL,x,y,12);else e.bf=null}
+    e.mir=true;{const nh=Math.max(.05,(coN(a[4],0,1e6)||0)/10),kd=!!(a[8]&128);   /* reacciones de golpes que no son míos */
+      if(e.hp!=null&&nh<e.hp-.05&&!(e.rt>0))hitReact(e,e.hp-nh,e.ha!=null?e.ha:0,kd?420:0);else if(kd&&e.rk!=='derribo')hitReact(e,1,e.ha||0,420);e.hp=nh}e.max=Math.max(1,coN(a[5],1,1e5)||e.max);e.face=(coN(a[6],-700,700)||0)/100;e.st=typeof a[7]==='string'?a[7].slice(0,6):'a';
     const fl=coN(a[8],0,255)|0;e.shield=!!(fl&1);e.ph2=!!(fl&2);e.spawnT=fl&4?.3:0;e.elite=!!(fl&8);e.stunT=fl&16?.3:0;e.stunned=!!(fl&64);e.r=clamp(coN(a[9],2,60)||e.r,2,60);if(typeof a[10]==='string'&&a[10])e.mode=a[10].slice(0,6);
     seen.add(nid);
   }
@@ -167,7 +168,9 @@ function coMirror(edt,dt){
   const p=G.p,now=performance.now();
   for(const e of G.enemies){
     if(e.dead||e.pvp||e.loc)continue;e.flash=Math.max(0,(e.flash||0)-dt);e.t=(e.t||0)+edt;if(e.spawnT>0)e.spawnT-=dt;if(e.stunT>0)e.stunT-=edt;
-    if(e.tx!=null){const age=Math.min(.2,(now-e.ts)/1000),tx=e.tx+e.vx*age,ty=e.ty+e.vy*age;
+    if(e.bf&&e.bf.length){const H=CO.host,[tx,ty,vx,vy]=olAt(e.bf,now-(H&&H.dl||110));   /* mismo búfer y retraso que el anfitrión */
+      if(hyp(tx-e.x,ty-e.y)>6*T){e.x=tx;e.y=ty}else{const k=1-Math.exp(-dt*60);e.x+=(tx-e.x)*k;e.y+=(ty-e.y)*k}e.moving=hyp(vx,vy)>8}
+    else if(e.tx!=null){const age=Math.min(.2,(now-e.ts)/1000),tx=e.tx+e.vx*age,ty=e.ty+e.vy*age;
       if(hyp(tx-e.x,ty-e.y)>6*T){e.x=tx;e.y=ty}else{const k=1-Math.exp(-dt*12);e.x+=(tx-e.x)*k;e.y+=(ty-e.y)*k}e.moving=hyp(e.vx,e.vy)>8}
     if(p.dead||e.spawnT>0)continue;const d=hyp(p.x-e.x,p.y-e.y);
     if(!(e.type==='ta'&&e.st==='s')&&!(e.type==='dd'&&e.st==='v')&&!(e.type==='imp'&&e.st!=='dash')&&d<p.r+e.r-1){const dm=e.type==='boss'?2:(e.type==='ta'&&e.st==='c'?2:1);hurtPlayer(dm,e.x,e.y,e.kind,e)}

@@ -1,5 +1,42 @@
 # La Senda del Ingeniero · Cambios
 
+## 3.17.0 · Combate AAA, online más ligero y rendimiento medido
+- **Combate más responsivo:**
+  - Un golpe pulsado durante otro golpe o durante la pausa de impacto ya no se pierde: espera 0,2 s (la esquiva, 0,15 s).
+  - La esquiva cancela el golpe que aún no ha impactado.
+  - **Acercamiento al objetivo:** si hay un enemigo a menos de 78 px delante, el golpe te acerca (46 px como máximo) y te orienta hacia él.
+  - 3 variaciones de golpe (horizontal, ascendente y descendente) que no se repiten seguidas.
+- **Reacciones según el impacto:** ligera, pesada y derribo. Con el derribo el enemigo cae, queda tendido, se levanta y mientras tanto no ataca. El aturdimiento sigue igual.
+- **Equilibrio:** tres golpes seguidos te hacen tambalear 0,5 s. Rodar te recupera antes.
+- **Cinemáticas de combate** (la partida no se detiene):
+  - Remates con 4 planos de cámara. Nunca se repite el último.
+  - **Presentación de élites:** la primera vez que una élite se acerca hay rugido, banner y un plano de cámara.
+  - Animación de victoria al vencer a un jefe.
+  - En línea solo se mueve tu cámara y no hay cámara lenta para nadie.
+- **Gestos (tecla Y):**
+  - Rueda con 12 gestos animados y 2 de equipo. 4 se desbloquean jugando.
+  - Los gestos se ven en línea. Se cancelan al moverte, atacar o recibir daño, y no se pueden usar en pleno combate.
+  - En los gestos de equipo se unen solos los compañeros cercanos que estén libres.
+  - La rueda se abre con «Saludar» elegido: pulsa Y y luego J para enviar el «¡Hola!» de siempre.
+- **Reposo:** tras 6 s quieto, el héroe mira alrededor, se estira o revisa la espada.
+- **Cooperativo local:**
+  - El teletransporte a 290 px se sustituye por una correa elástica entre los jugadores.
+  - El jugador 2 reaparece junto al 1 y los dos ya no se pisan.
+  - El zoom de cámara es suave y hay un límite de partículas para dos jugadores.
+- **Online más ligero y suave** (medido en pruebas con 2 jugadores y 20 enemigos):
+  - El servidor ya no te devuelve tu propia presencia y solo se envía lo que cambia.
+    - Anfitrión: descarga de 30,6 a 1,6 KB/s y subida de 23,2 a 15,5 KB/s.
+    - Solo en una sala: subida de 23,0 a 0,24 KB/s.
+  - La frecuencia de envío depende de quién te ve: 12 Hz con compañeros en tu zona, 4 Hz si están en otra zona y 1 Hz si estás solo.
+  - **Interpolación con búfer adaptativo:** con una conexión irregular (0-60 ms), los tirones de compañeros y enemigos bajan del 13 % al 0 %. A cambio, se ven entre 60 y 90 ms más atrás.
+  - Los jugadores con la versión anterior siguen pudiendo jugar con los nuevos.
+- **Rendimiento:**
+  - La oclusión ambiental reutiliza la profundidad de la escena: en calidad alta hay un 44 % menos de llamadas de dibujo y un 50 % menos de triángulos.
+  - **Escalado automático:** antes de bajar la resolución, el juego reduce partículas y efectos lejanos, actualiza las sombras en fotogramas alternos y anima a la mitad a los personajes lejanos.
+- **Panel de rendimiento (F8) e informe (F9):**
+  - El panel muestra FPS medio y mínimo (1 %), tiempo de lógica y de dibujo, llamadas, triángulos, memoria, red, ida y vuelta, jitter y llegada de los compañeros.
+  - F9 descarga el informe en JSON.
+
 ## 3.16.0 · Combate en equipo y combos de dúo y cuarteto
 - **VOLVER AL VALLE CON EL GRUPO:** en la pausa, dentro de un capítulo, el anfitrión puede llevar a todo el grupo de vuelta al valle. Todos reciben un aviso de 5 s y el capítulo queda sin completar.
 - **Pelear juntos rinde más** (capítulos en cooperativo y valle en grupo):

@@ -163,12 +163,19 @@ function p2Tick(dt){
   const q=G.p2,v=PAD.v,rw=PAD.raw,ax=PAD.ax;
   q.inv=Math.max(0,q.inv-dt);q.flash=Math.max(0,q.flash-dt);q.sw=Math.max(0,q.sw-dt);q.comboT-=dt;q.rollCD-=dt;if(q.rl>0)q.rl-=dt;q.en=Math.min(100,q.en+9*dt);
   if(q.dead){const near=hyp(p1.x-q.x,p1.y-q.y)<34;q.down-=dt*(near?3:1);if(near&&Math.random()<dt*20)part(q.x,q.y,'#7dffb0',40);
-    if(q.down<=0){q.dead=false;q.hp=6;q.inv=2;q.an.dt=0;fl(q.x,q.y-20,'¡JUGADOR 2 DE VUELTA!','#7dffb0');sfx('heart');ring(q.x,q.y,30,'#7dffb0')}heroAnim(q,dt);return}
-  if(hyp(p1.x-q.x,p1.y-q.y)>290){const a=p1.face+PI;q.x=p1.x+Math.cos(a)*18;q.y=p1.y+Math.sin(a)*18;if(blocked(q.x,q.y,5)){q.x=p1.x;q.y=p1.y}ring(q.x,q.y,24,'#ff8a5a');sfx('appear')}
+    if(q.down<=0){if(hyp(p1.x-q.x,p1.y-q.y)>140){const a=p1.face+PI*.75;q.x=p1.x+Math.cos(a)*20;q.y=p1.y+Math.sin(a)*20;if(blocked(q.x,q.y,5)){q.x=p1.x;q.y=p1.y}if(q.an){q.an.px=q.x;q.an.py=q.y}}   /* reaparece junto al jugador 1 */
+      q.dead=false;q.hp=6;q.inv=2;q.an.dt=0;fl(q.x,q.y-20,'¡JUGADOR 2 DE VUELTA!','#7dffb0');sfx('heart');ring(q.x,q.y,30,'#7dffb0')}heroAnim(q,dt);return}
+  /* correa elástica: desde 190 px el jugador 2 es atraído hacia el 1 (más fuerte cuanto más lejos); más allá de 360 px reaparece a su lado.
+     Y separación: si se pisan, se apartan suavemente */
+  {const dx=p1.x-q.x,dy=p1.y-q.y,d=Math.hypot(dx,dy);q.teth=0;
+   if(d>360){const a=p1.face+PI;q.x=p1.x+Math.cos(a)*18;q.y=p1.y+Math.sin(a)*18;if(blocked(q.x,q.y,5)){q.x=p1.x;q.y=p1.y}ring(q.x,q.y,24,'#ff8a5a');sfx('appear')}
+   else if(d>190){const pull=Math.min(d-190,(d-190)*2.4*dt+40*dt);mv(q,dx/d*pull,dy/d*pull);q.teth=Math.min(1,(d-190)/170)}
+   else if(d<12){const s=(12-d)*.6,ux=d>.5?dx/d:1,uy=d>.5?dy/d:0;mv(q,-ux*s,-uy*s)}}
   let mx=ax[0],my=ax[1];
   const l=Math.hypot(mx,my);q.moving=l>.1;if(l>1){mx/=l;my/=l}
   if(q.moving){const cc=Math.cos(CY),ss=Math.sin(CY),a2=mx*cc+my*ss,b2=-mx*ss+my*cc;mx=a2;my=b2}
   q.shield=v.shield&&q.rl<=0&&q.sw<=.02&&!q.hv;q.shT=q.shield?q.shT+dt:0;
+  if(q.emo&&(q.moving||q.shield||padHit('attack')||padHit('roll')||padHit('heavy')))emoStop(q);
   if(padHit('roll')&&q.rollCD<=0&&q.rl<=0){q.rl=RLT;q.rlT=RLT;q.rollCD=.62;q.inv=Math.max(q.inv,IM.rollInv||.36);if(q.moving){q.rdx=mx;q.rdy=my;q.face=Math.atan2(my,mx)}else{q.rdx=-Math.cos(q.face);q.rdy=-Math.sin(q.face)}sfx('roll')}
   if(q.hv){q.hv-=dt;q.moving=false;if(Math.random()<dt*30)part(q.x+rnd(-8,8),q.y+rnd(-8,8),'#ffb08a',30);if(q.hv<=0){q.hv=null;if(q.an)q.an.pose=null;q.combo=3;q.sw=.26;q.swHit=true;q.swDir=q.face;p2Hit(3.2,32,1.7,300,2.6);shockAt(q.x+Math.cos(q.face)*18,q.y+Math.sin(q.face)*18,.9);G.shk=Math.max(G.shk,6);sfx('land')}}
   else if(padHit('heavy')&&q.sw<=0&&q.rl<=0&&!q.shield){q.hv=.42;if(q.an)q.an.pose='raise';sfx('charge')}
@@ -202,6 +209,8 @@ function hurtP2(n,sx,sy,src){
 /* los enemigos comunes persiguen al jugador más cercano */
 function coopTgt(e){let b=G.p,bd=G.p.dead?1e9:hyp(G.p.x-e.x,G.p.y-e.y);const q=G.p2;if(q&&!q.dead&&coopOn()&&(e.type==='ev'||e.type==='ta'||e.type==='es')){const d=hyp(q.x-e.x,q.y-e.y);if(d<bd){bd=d;b=q}}
   if(e.type!=='imp'){const L=coTargets();if(L.length){let bc=tcTgtCost(b,bd);for(const o of L){const d=hyp(o.x-e.x,o.y-e.y),c=tcTgtCost(o,d);if(c<bc){bc=c;b=o}}tcTgtAdd(b)}}return b}
+/* zoom suavizado (lo lleva camFollow) para que la cámara no dé saltos cuando el jugador 2 rueda o reaparece */
+function coopCamS(dt){const t=coopCam();G.cck=(G.cck||0)+(t-(G.cck||0))*Math.min(1,dt*2.5);return G.cck}
 function coopCam(){const q=G.p2;if(!q||!coopOn()||state!=='play')return 0;return clamp((hyp(q.x-G.p.x,q.y-G.p.y)-50)/200,0,1)}
 
 /* ---------------- 3D y HUD ---------------- */
@@ -214,6 +223,7 @@ function coopSync(dt){
   if(state!=='cine')q.cinePos=0;if(state==='cine')heroAnim(q,dt);
   syncHuman(R3.p2h,q,dt,{});
   if(q.rech&&!q.dead){const u=(tt*1.4)%1;glow(q.x/T,.9,q.y/T,2.2,'#7dffa0',.25);ringFx(q.x/T,.05+u*1.6,q.y/T,1-u*.45,'#7dffa0',.7*(1-u))}
+  if(state==='play'&&q.teth>0&&!q.dead){const n=7;for(let i=1;i<n;i++){const u=i/n,x=q.x+(G.p.x-q.x)*u,y=q.y+(G.p.y-q.y)*u;glow(x/T,.5+Math.sin(u*PI)*.25,y/T,.5,'#ffb070',.12+.25*q.teth)}}   /* la correa se ve al tensarse */
   if(state==='play'){ringFx(q.x/T,.04,q.y/T,.42,'#ff8a5a',.6);ringFx(G.p.x/T,.04,G.p.y/T,.42,'#7db8ff',.6);if(q.dead)glow(q.x/T,.5,q.y/T,1.2,'#7dffb0',.25+.15*Math.sin(tt*6))}
 }
 function coopHUD(){

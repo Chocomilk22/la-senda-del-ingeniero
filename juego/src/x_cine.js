@@ -182,6 +182,7 @@ function actPose(a,B,F,side,U){
 function actLayer(h,p,a,B,F,side,U,o,busy,dead){
   if(dead)return;
   if((a.act||a.emo)&&!busy&&state==='cine')actPose(a,B,F,side,U);
+  movePose(p,a,B,F,side,U,h);
   let ty=0;if(o.look){ty=clamp(angD(a.vf,Math.atan2(o.look[1]-p.y/T,o.look[0]-p.x/T)),-1.15,1.15)}
   a.hy=(a.hy||0)+(ty-(a.hy||0))*.07;
   if(Math.abs(a.hy)>.01&&B.Head){if(B.Spine2){B.Spine2.rotateOnWorldAxis(U,a.hy*.22);B.Spine2.updateMatrixWorld(true)}B.Head.rotateOnWorldAxis(U,a.hy*.78);B.Head.updateMatrixWorld(true)}

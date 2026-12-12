@@ -89,10 +89,11 @@ wss.on('connection', (ws, req) => {
       for (const o of clients) if (o !== c && o.id === c.id && o.hello) { prev = o; o.replaced = true; o.ws.terminate(); }   // conexión vieja de la misma pestaña
       const g = ghosts.get(c.id); if (g) { clearTimeout(g.timer); ghosts.delete(c.id); prev = prev || g.c; }
       c.hello = true;
+      c.caps = { pp: !!(m.caps && typeof m.caps === 'object' && m.caps.pp) };   // parches de presencia (solo a quien los entiende)
       if (prev) {                                // vuelve: recupera sus salas sin avisar «salió/entró»
         for (const n of prev.rooms) { const r = roomOf(n); r.set(c.id, c); c.rooms.add(n); if (prev.pres.has(n)) c.pres.set(n, prev.pres.get(n)); }
       } else { roomOf(LOBBY).set(c.id, c); c.rooms.add(LOBBY); bcast(LOBBY, { t: 'pres', room: LOBBY, peer: c.id, p: {} }, c); }
-      send(c, { t: 'welcome', v: PROTO, id: c.id, maxRoom: MAX_ROOM });
+      send(c, { t: 'welcome', v: PROTO, id: c.id, maxRoom: MAX_ROOM, caps: { pp: 1 } });
       send(c, { t: 'peers', room: LOBBY, peers: peerList(LOBBY) });
       return;
     }
@@ -120,7 +121,26 @@ wss.on('connection', (ws, req) => {
       if (Buffer.byteLength(s) > MAX_PRES) return err(c, 'invalid_argument', 'Presencia demasiado grande', { room: name });
       if (depth(p) > 8) return err(c, 'invalid_argument', 'Presencia demasiado anidada', { room: name });
       c.pres.set(name, p);
-      bcast(name, { t: 'pres', room: name, peer: c.id, p }, null);   // también al emisor (eco)
+      bcast(name, { t: 'pres', room: name, peer: c.id, p }, c);   // sin eco: el emisor ya conoce su presencia
+      return;
+    }
+    if (m.t === 'pp') {                         // parche: solo las claves que cambiaron
+      const p = m.p, d = Array.isArray(m.d) ? m.d : [];
+      if (!p || typeof p !== 'object' || Array.isArray(p) || d.length > 64 || d.some(k => typeof k !== 'string' || k.length > 64)) return err(c, 'invalid_argument', 'Presencia no válida', { room: name });
+      const keys = Object.keys(p); if (keys.length > 64 || keys.some(k => k.length > 64)) return err(c, 'invalid_argument', 'Presencia no válida', { room: name });
+      const cur = Object.assign({}, c.pres.get(name) || {});
+      for (const k of keys) cur[k] = p[k];
+      for (const k of d) delete cur[k];
+      if (Buffer.byteLength(JSON.stringify(cur)) > MAX_PRES) return err(c, 'invalid_argument', 'Presencia demasiado grande', { room: name });
+      if (depth(cur) > 8) return err(c, 'invalid_argument', 'Presencia demasiado anidada', { room: name });
+      c.pres.set(name, cur);
+      const r = rooms.get(name); if (!r) return;
+      let sp = null, sf = null;
+      for (const o of r.values()) {
+        if (o === c || o.ws.readyState !== 1) continue;
+        if (o.caps && o.caps.pp) o.ws.send(sp || (sp = JSON.stringify(d.length ? { t: 'pp', room: name, peer: c.id, p, d } : { t: 'pp', room: name, peer: c.id, p })));
+        else o.ws.send(sf || (sf = JSON.stringify({ t: 'pres', room: name, peer: c.id, p: cur })));   // clientes antiguos: estado completo
+      }
       return;
     }
     err(c, 'invalid_argument', 'Mensaje desconocido');

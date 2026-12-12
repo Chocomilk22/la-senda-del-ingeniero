@@ -277,6 +277,7 @@ function ptDraw(){
   if(PT.go&&UI.panel!=='party'){const n=Math.max(1,Math.ceil((PT.go.at-performance.now())/1000));ctx.fillStyle='rgba(4,6,18,.55)';ctx.fillRect(0,200,960,110);txt('¡JUGAR JUNTOS! Empezamos en '+n,480,255,30,'#7dffb0','center',true,FSER)}
   if(typeof ptGateDraw==='function')ptGateDraw();
   if(typeof tcHUD==='function'){tcHUD();tcDraw()}
+  if(typeof emoDraw==='function')emoDraw();if(typeof perfDraw==='function')perfDraw();
 }
 
 /* ---------------- la historia juntos: portales, puerta, continuar ---------------- */

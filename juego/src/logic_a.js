@@ -448,7 +448,9 @@ function nearest(r){
   return b;
 }
 /* ---- efectos ---- */
-function part(x,y,c,s){G.parts.push({x,y,h:rnd(4,12),vx:rnd(-1,1)*s,vy:rnd(-1,1)*s,vz:rnd(30,100),l:rnd(.3,.7),m:.7,c,s:ri(1,2)})}
+function part(x,y,c,s){if(QL.det&&(G.parts.length>=(QL.det>=2?160:240)||Math.random()<(QL.det>=2?.5:.25)))return;
+  if(G.p2&&G.parts.length>=280&&coopOn())return;   /* cooperativo local: dos jugadores, mismo presupuesto de partículas */   /* presupuesto de partículas con detalle reducido */
+  G.parts.push({x,y,h:rnd(4,12),vx:rnd(-1,1)*s,vy:rnd(-1,1)*s,vz:rnd(30,100),l:rnd(.3,.7),m:.7,c,s:ri(1,2)})}
 function ring(x,y,max,c){G.rings.push({x,y,r:2,max,c})}
 function fl(x,y,s,c){G.floats.push({x,y,s,c,t:0})}
 function msg(s,d){const same=G.msg&&G.msg.s===s&&G.msg.t>0;G.msg={s,t:d||2.8,d0:same?G.msg.d0+(d||2.8)-G.msg.t:d||2.8}}
@@ -475,7 +477,7 @@ function hurtEnemy(e,d,a,kb,pierce,stm){
     const p=G.p;p.kx-=Math.cos(a)*110;p.ky-=Math.sin(a)*110;fl(e.x,e.y-14,'¡BLOQUEO!','#c8d8ff');G.streak=0;return;
   }
   if(e.type==='ta'&&e.st==='s')d+=1;
-  e.hp-=d;stunAdd(e,d*(stm||1)*(G.p&&G.p.axe?1.8:W().stn)*.9);if(e.type!=='boss'&&e.type!=='imp'&&kb>=260){const up=kb>=400?5.6:3.8;e.vz=Math.max(e.vz||0,up)}e.flash=0.12;e.ha=a;(G.hits||(G.hits=[])).push({x:e.x,y:e.y,t:0,rot:a+PI/2+rnd(-.5,.5),big:d>=2||kb>=200});G.punch=Math.min(.35,(G.punch||0)+(d>=2?.16:.08));
+  e.hp-=d;stunAdd(e,d*(stm||1)*(G.p&&G.p.axe?1.8:W().stn)*.9);if(e.type!=='boss'&&e.type!=='imp'&&kb>=260){const up=kb>=400?5.6:3.8;e.vz=Math.max(e.vz||0,up)}e.flash=0.12;e.ha=a;hitReact(e,d,a,kb);(G.hits||(G.hits=[])).push({x:e.x,y:e.y,t:0,rot:a+PI/2+rnd(-.5,.5),big:d>=2||kb>=200});G.punch=Math.min(.35,(G.punch||0)+(d>=2?.16:.08));
   for(let i=0;i<7;i++)part(e.x+Math.cos(a)*e.r*.4,e.y+Math.sin(a)*e.r*.4,i%2?'#fff2c0':'#ffffff',150);
   if((e.type==='boss'||e.type==='imp')&&!e.ph2&&e.hp>0&&e.hp<=e.max*.5&&G.L.bcfg&&G.L.bcfg.mid){e.ph2=true;if(!coGroupN())G.pendDrama=e}
   if(e.type==='boss'){e.noHit=0;e.kx+=Math.cos(a)*kb*0.12;e.ky+=Math.sin(a)*kb*0.12}
@@ -494,7 +496,7 @@ function killEnemy(e){
   for(let i=0;i<(boss?80:18);i++)part(e.x,e.y,col,boss?160:90);
   ring(e.x,e.y,boss?110:24,col);
   if(boss){
-    G.endT=3.4;G.endFn=G.L.boss==='final'?'epi':'clear';G.endX=e.x;G.endY=e.y;G.hitstop=0.25;G.p.inv=99;G.projs=[];G.p.lock=null;
+    G.endT=3.4;G.p.vic=0;G.endFn=G.L.boss==='final'?'epi':'clear';G.endX=e.x;G.endY=e.y;G.hitstop=0.25;G.p.inv=99;G.projs=[];G.p.lock=null;
     for(const o of G.enemies)if(o!==e)o.dead=true;
     shockAt(e.x,e.y,1.6);sfx('nova');msg((G.L.bcfg&&G.L.bcfg.win)||'¡Venciste a tu mayor miedo!',3);
   }else{dropLoot(e.x,e.y,1);
@@ -517,7 +519,7 @@ function hurtPlayer(n,sx,sy,kind,src){
   }
   const rb=p.rech;if(rb){p.rech=false;p.rechCD=1.2;p.rechHit=true;fl(p.x,p.y-24,'¡CONCENTRACIÓN ROTA!','#ff8aa0')}
   p.hp-=(IM.oneHit?999:Math.max(1,Math.round(n*IM.dmg*(rb?1.4:1)*avDmgK())));p.inv=1.1;p.flash=0.3;p.kx=-Math.cos(a)*130;p.ky=-Math.sin(a)*130;
-  G.streak=0;G.shk=6;G.hitstop=0.07;sfx('hurt');fl(p.x,p.y-14,'-'+(n/2)+' ♥','#ff5470');
+  poiseHit(p,src);p.hurtAt=G.time;emoStop(p);EMW.open=false;G.streak=0;G.shk=6;G.hitstop=0.07;sfx('hurt');fl(p.x,p.y-14,'-'+(n/2)+' ♥','#ff5470');
   if(p.hp<=0&&!G.pvp&&petSave())return true;
   if(p.hp<=0){p.hp=0;die(kind)}
   return true;
@@ -570,13 +572,15 @@ function updatePlayer(dt){
   const p=G.p;
   if(p.downT>0||(G.pvp&&p.dead)){coDownTick(dt);return}
   p.inv=Math.max(0,p.inv-dt);p.flash=Math.max(0,p.flash-dt);p.rollCD-=dt;p.ecd-=dt;p.rcd-=dt;
-  p.sw=Math.max(0,p.sw-dt*(p.axe?1.15:W().spd));p.comboT-=dt;if(p.rl>0)p.rl-=dt;
+  p.sw=Math.max(0,p.sw-dt*(p.axe?1.15:W().spd));p.comboT-=dt;if(p.rl>0)p.rl-=dt;warpTick(p,dt);
   p.en=Math.min(100,p.en+(7+2.5*upLv('energia')+Math.min(G.streak,20)*0.35)*avEnK()*(TC.fm?1.3:1)*dt);
   if(p.ult){ultTick(dt);return}
   if(pr('KeyG')&&(p.fury||0)>=100&&p.rl<=0&&p.jmp<=0&&p.spin<=0)ultStart();
   if(p.ult)return;
   if(p.bufW&&!p.hv&&p.sw<=0){wpnSet(p.bufW);p.bufW=null}
-  axeTick(dt);p.bufI=Math.max(0,(p.bufI||0)-dt);p.bufT=Math.max(0,(p.bufT||0)-dt);
+  axeTick(dt);p.bufI=Math.max(0,(p.bufI||0)-dt);p.bufT=Math.max(0,(p.bufT||0)-dt);p.bufJ=Math.max(0,(p.bufJ||0)-dt);p.bufL=Math.max(0,(p.bufL||0)-dt);
+  poiseTick(p,dt);if(stagTick(p,dt))return;
+  emoTick(p,dt);if(emoWheel(p))return;   /* gestos: se cancelan con cualquier acción; con la rueda abierta no se mueve */
   if(W().thr&&p.bufT>0&&!(p.sw>0)&&!p.hv){p.bufT=0;p.axe?axeRecall():axeThrow()}
   else if(!W().thr&&p.bufT>0){p.bufT=0;fl(p.x,p.y-24,'Equipa el Hacha (tecla 2 o cruceta ↓) para lanzarla','#7fd8ff')}
   if(p.bufI>0&&!p.shield&&!p.hv&&!(p.sw>0)&&!(p.rl>0)&&!(p.jmp>0)){p.bufI=0;heavyStart()}
@@ -600,9 +604,11 @@ function updatePlayer(dt){
     if(p.en>=100){p.rech=false;p.rechCD=.4;p.rechHit=false;sfx('get');fl(p.x,p.y-22,'¡ENERGÍA AL MÁXIMO!','#7dffa0');ring(p.x,p.y,36,'#7dffa0')}
   }else p.rech=false;
   /* golpe de escudo: J mientras se cubre */
-  if(p.shield&&pr('KeyJ','Space')&&p.bashCD<=0&&p.en>=8){p.en-=8;p.bash=.24;p.bashHit=false;p.bashCD=.6;sfx('dash');p.kx+=Math.cos(p.face)*150;p.ky+=Math.sin(p.face)*150}
+  if(p.shield&&pr('KeyJ','Space')&&p.bashCD<=0&&p.en>=8){p.bufJ=0;p.en-=8;p.bash=.24;p.bashHit=false;p.bashCD=.6;sfx('dash');p.kx+=Math.cos(p.face)*150;p.ky+=Math.sin(p.face)*150}
   if(p.bash>0){p.bash-=dt;if(!p.bashHit&&p.bash<.14){p.bashHit=true;shieldBash()}}
-  if(pr('KeyL','ShiftLeft','ShiftRight')&&p.rollCD<=0&&p.rl<=0&&p.jmp<=0&&p.spin<=0){p.chg=0;
+  if((pr('KeyL','ShiftLeft','ShiftRight')||p.bufL>0)&&p.rollCD<=0&&p.rl<=0&&p.jmp<=0&&p.spin<=0){p.chg=0;p.bufL=0;
+    /* la esquiva cancela el golpe que aún no ha impactado (y corta la recuperación del que ya impactó) */
+    if(p.sw>0){p.swHit=true;p.sw=0}p.wpT=0;
     p.rl=RLT;p.rlT=RLT;p.rollCD=0.62;p.inv=Math.max(p.inv,IM.rollInv||0.36);
     let rdx,rdy,back;
     if(p.moving){rdx=mx;rdy=my;back=Math.abs(angD(Math.atan2(my,mx),p.face))>1.95}else{rdx=-Math.cos(p.face);rdy=-Math.sin(p.face);back=true}
@@ -612,10 +618,10 @@ function updatePlayer(dt){
   if(p.lock)p.face=Math.atan2(p.lock.y-p.y,p.lock.x-p.x);
   else if(p.moving&&p.shield&&p.rl<=0)p.face+=angD(Math.atan2(my,mx),p.face)*Math.min(1,dt*16);
   else if(p.moving&&!p.shield&&p.sw<=0&&p.rl<=0)p.face=Math.atan2(my,mx);
-  if(pr('KeyJ','Space')&&p.rl<=0&&!p.shield&&p.sw<=0.08&&p.spin<=0&&p.jmp<=0){
+  if((pr('KeyJ','Space')||p.bufJ>0)&&p.rl<=0&&!p.shield&&p.sw<=0.08&&p.spin<=0&&p.jmp<=0){p.bufJ=0;
     p.combo=p.comboT>0?(p.combo%3)+1:1;p.comboT=0.6;p.sw=0.26;p.swHit=false;
-    if(!p.lock){const e=nearest(44);if(e){const a=Math.atan2(e.y-p.y,e.x-p.x);if(Math.abs(angD(a,p.face))<1.3)p.face=a}}
-    p.swDir=p.face;sfx('slash');p.kx+=Math.cos(p.face)*70;p.ky+=Math.sin(p.face)*70;
+    const wp=warpStart(p);if(!wp&&!p.lock){const e=nearest(44);if(e){const a=Math.atan2(e.y-p.y,e.x-p.x);if(Math.abs(angD(a,p.face))<1.3)p.face=a}}swingVar(p);
+    p.swDir=p.face;sfx('slash');const lg=wp?18:70;p.kx+=Math.cos(p.face)*lg;p.ky+=Math.sin(p.face)*lg;
   }
   if(p.sw>0&&!p.swHit&&p.sw<=0.17){p.swHit=true;swordHit()}
   /* carga y ataque giratorio: mantén J tras un corte y suelta */
@@ -742,6 +748,7 @@ function updateEnemies(edt,dt){
     const p=coopTgt(e);
     e.hw=false;e.flash=Math.max(0,e.flash-dt);e.t+=edt;
     if(e.spawnT>0){e.spawnT-=dt;if(Math.random()<dt*20)part(e.x+rnd(-6,6),e.y+rnd(-6,6),'#b58cff',30);continue}
+    if(e.kd>0&&e.type!=='boss'){e.kd-=edt;mv(e,e.kx*edt,e.ky*edt);const k3=Math.exp(-6*edt);e.kx*=k3;e.ky*=k3;continue}   /* derribado: no actúa */
     if(e.stunT>0&&e.type!=='boss'){e.stunT-=edt;mv(e,e.kx*edt,e.ky*edt);const k2=Math.exp(-7*edt);e.kx*=k2;e.ky*=k2;if(e.st==='d'||e.st==='c'||e.st==='w'||e.st==='t')e.st='a';continue}
     /* aturdido tras una parada perfecta en cinemática (también los jefes) */
     if(e.daze>0){e.daze-=edt;mv(e,e.kx*edt,e.ky*edt);const k3=Math.exp(-6*edt);e.kx*=k3;e.ky*=k3;e.moving=false;e.sw=0;if(Math.random()<dt*10)part(e.x+rnd(-e.r,e.r)*.6,e.y-e.r*.6,'#ffe27a',30);continue}
@@ -878,7 +885,7 @@ function camFollow(dt){
   let tx=p.x+(lk?(lk.x-p.x)*.3:an.vx*.16),ty=p.y+(lk?(lk.y-p.y)*.3:an.vy*.16);
   if((G.endT>0||G.slow2>0)&&G.endX!=null){tx=G.endX;ty=G.endY}
   if(p.ult){tx=p.ult.cx;ty=p.ult.cy}
-  if(coopCam()>=0&&G.p2&&coopOn()&&!G.p2.dead&&!(G.endT>0)){tx=(tx+G.p2.x)/2;ty=(ty+G.p2.y)/2}
+  coopCamS(dt);if(coopCam()>=0&&G.p2&&coopOn()&&!G.p2.dead&&!(G.endT>0)){tx=(tx+G.p2.x)/2;ty=(ty+G.p2.y)/2}
   const w=6.5;c.vx=c.vx||0;c.vy=c.vy||0;
   c.vx+=((tx-c.x)*w*w-2*w*c.vx)*dt;c.vy+=((ty-c.y)*w*w-2*w*c.vy)*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
   const z=G.cz,dead=state==='over',end=G.endT>0;
@@ -892,7 +899,9 @@ function camFollow(dt){
   if(G.camBlend>0)G.camBlend=Math.max(0,G.camBlend-dt*1.6);
 }
 function play(dt){
-  if(G.p){const p=G.p;for(let i=0;i<4;i++)if(pr('Digit'+(i+1)))p.bufW=WPK[i];if(pr('KeyI'))p.bufI=.25;if(pr('KeyT'))p.bufT=.25}
+  if(G.p){const p=G.p;for(let i=0;i<4;i++)if(pr('Digit'+(i+1)))p.bufW=WPK[i];if(pr('KeyI'))p.bufI=.25;if(pr('KeyT'))p.bufT=.25;
+    /* golpe y esquiva pulsados durante otro golpe o una pausa de impacto no se pierden: quedan en espera un instante */
+    if(pr('KeyJ','Space')&&!p.shield)p.bufJ=.2;if(pr('KeyL','ShiftLeft','ShiftRight'))p.bufL=.15}
   if(G.hitstop>0){G.hitstop-=dt;updateFx(dt);return}
   animTick(dt);
   G.time+=dt;
@@ -992,6 +1001,7 @@ function heart(x,y,f){
 const NOO={};
 function newAn(p){return{px:p.x,py:p.y,vx:0,vy:0,spd:0,ph:0,vf:p.face||0,lean:0,bank:0,sh:0,hit:0,bl:2+Math.random()*3,sx:-.32,sy:-.12,sz:0,svx:0,svy:0,svz:0,land:0,rolling:false,rt:0,rs:1,dt:0,air:0,pose:null,look:0}}
 function heroAnim(p,dt){
+  if(G&&p===G.p){idleTick(p,dt);vicTick(p,dt)}
   const a=p.an||(p.an=newAn(p)),idt=1/Math.max(dt,1e-4);
   const dx=p.x-a.px,dy=p.y-a.py;a.px=p.x;a.py=p.y;
   const k=Math.min(1,dt*10);a.vx+=(dx*idt-a.vx)*k;a.vy+=(dy*idt-a.vy)*k;
@@ -1029,7 +1039,7 @@ function enemyAnim(e,dt,px,py){
 let DOORK=0;
 function animTick(dt){
   if(!G||!G.p)return;
-  const p=G.p;heroAnim(p,dt);
+  const p=G.p;heroAnim(p,dt);eliteTick();
   for(const e of G.enemies){if(e.pvp)continue;enemyAnim(e,dt,p.x,p.y);if(e.type==='imp')heroAnim(e,dt)}
   if(G.corpses){for(const c of G.corpses)c.t+=dt;G.corpses=G.corpses.filter(c=>c.t<.7)}
   DOORK=G.doorOpen?Math.min(1,DOORK+dt*1.4):0;

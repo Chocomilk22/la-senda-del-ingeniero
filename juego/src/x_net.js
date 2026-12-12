@@ -21,7 +21,10 @@ function wsrCreate(){
   const S={ws:null,id:null,conn:false,dead:false,why:'',tries:0,retryAt:0,timer:null,lastRx:0,rq:0,wait:new Map(),rooms:new Map(),connL:[],ever:false,ping:null};
   const lag=()=>Math.max(0,+(window.NETLAG||0));
   const later=(f)=>{const d=lag();if(d)setTimeout(f,d);else f()};
-  function raw(o){const s=JSON.stringify(o);later(()=>{if(S.ws&&S.ws.readyState===1)try{S.ws.send(s)}catch(e){}})}
+  /* prueba: NETJIT añade a lo recibido un retraso aleatorio de 0..NETJIT ms sin desordenar (como una conexión irregular) */
+  let jitAt=0;const laterIn=(f)=>{const j=Math.max(0,+(window.NETJIT||0));if(!j){later(f);return}const now=performance.now(),at=Math.max(jitAt,now+lag()+Math.random()*j);jitAt=at;setTimeout(f,at-now)};
+  function raw(o){const s=JSON.stringify(o);NETST.bo+=s.length;NETST.mo++;later(()=>{if(S.ws&&S.ws.readyState===1)try{S.ws.send(s)}catch(e){}})}
+  const sentOf=o=>{const js={};for(const k in o)js[k]=JSON.stringify(o[k]);return js};
   /* ---- una sala (el vestíbulo es la sala '') ---- */
   function mkRoom(name){
     const R={name,pres:new Map(),cache:new Map(),mine:{},peerL:[],connL:[],errL:[],snap:Object.freeze([]),dirty:true,queued:false,left:false,joined:name===''};
@@ -34,9 +37,15 @@ function wsrCreate(){
         if(R.left)return Promise.reject({code:'invalid_argument',message:'Ya saliste de esta sala'});
         if(!patch||typeof patch!=='object')return Promise.reject({code:'invalid_argument',message:'Presencia no válida'});
         const cur=Object.assign({},R.mine);for(const k in patch){if(patch[k]===null)delete cur[k];else cur[k]=patch[k]}
-        const s=JSON.stringify(cur);if(s.length>1365&&new TextEncoder().encode(s).length>4096)return Promise.reject({code:'invalid_argument',message:'Presencia de más de 4 KiB'});
+        const js=sentOf(cur);let n=2;for(const k in js)n+=k.length+js[k].length+4;
+        if(n>1365&&new TextEncoder().encode(JSON.stringify(cur)).length>4096)return Promise.reject({code:'invalid_argument',message:'Presencia de más de 4 KiB'});
         R.mine=Object.freeze(cur);if(S.id)R.pres.set(S.id,R.mine);R.fire();
-        if(S.conn&&R.joined)raw({t:'pres',room:name,p:R.mine});
+        if(S.conn&&R.joined){
+          /* con un servidor que entiende parches se envían solo las claves que cambiaron */
+          if(S.pp&&R.sent){const ch={},del=[];let c=0;for(const k in js)if(R.sent[k]!==js[k]){ch[k]=cur[k];c++}for(const k in R.sent)if(!(k in js))del.push(k);
+            if(c||del.length)raw(del.length?{t:'pp',room:name,p:ch,d:del}:{t:'pp',room:name,p:ch})}
+          else raw({t:'pres',room:name,p:R.mine});
+          R.sent=js}
         return Promise.resolve();
       },
       peers(){if(R.dirty)R.build();return R.snap},
@@ -48,6 +57,7 @@ function wsrCreate(){
       on(){return()=>{}},
       join:name===''?(n=>wsrJoin(n)):undefined,
       leave:name===''?undefined:(()=>{if(R.left)return Promise.resolve();R.left=true;S.rooms.delete(name);if(S.conn)raw({t:'leave',room:name});return Promise.resolve()}),
+      drop(){try{if(S.ws)S.ws.close()}catch(e){}},   /* pruebas: corta la conexión como si se cayera la red (se reconecta sola) */
       status(){return{conn:S.conn,ever:S.ever,dead:S.dead,why:S.why,retryIn:S.conn?0:Math.max(0,Math.ceil((S.retryAt-Date.now())/1000)),url:wsrUrl()}}
     });
     return R;
@@ -73,14 +83,17 @@ function wsrCreate(){
     for(const w of S.wait.values())w.ko({code,message:msg});S.wait.clear();try{S.ws&&S.ws.close()}catch(e){}}
   function onMsg(m){
     S.lastRx=Date.now();if(!m||typeof m!=='object')return;
-    if(m.t==='welcome'){S.id=String(m.id||'');S.tries=0;S.ever=true;S.why='';
+    if(m.t==='welcome'){S.id=String(m.id||'');S.tries=0;S.ever=true;S.why='';S.pp=!window.NOPP&&!!(m.caps&&m.caps.pp);
       for(const R of S.rooms.values()){R.pres.clear();if(R.name===''){R.joined=true}else if(R.joined||R.rq){R.joined=false;raw({t:'join',room:R.name,rq:R.rq||(R.rq=++S.rq)});const w=S.wait.get(R.rq);if(w)w.arm()}}
-      setConn(true);if(Object.keys(lobby.mine).length)raw({t:'pres',room:'',p:lobby.mine});return}
-    if(m.t==='pong')return;
+      setConn(true);lobby.sent=null;if(Object.keys(lobby.mine).length){raw({t:'pres',room:'',p:lobby.mine});lobby.sent=sentOf(lobby.mine)}return}
+    if(m.t==='pong'){const r=Date.now()-(+m.n||0);if(r>=0&&r<60000){NETST.rtt.push(r);if(NETST.rtt.length>30)NETST.rtt.shift();if(NETST.lastRtt!=null)NETST.jit+=(Math.abs(r-NETST.lastRtt)-NETST.jit)/16;NETST.lastRtt=r}return}
     const R=typeof m.room==='string'?S.rooms.get(m.room):null;
     if((m.t==='joined'||m.t==='peers')&&!R&&typeof m.room==='string'&&m.room){raw({t:'leave',room:m.room});return}  /* respuesta tardía de una sala ya abandonada */
-    if(m.t==='joined'){const w=S.wait.get(m.rq);if(R){R.joined=true;if(Object.keys(R.mine).length)raw({t:'pres',room:R.name,p:R.mine})}if(w){S.wait.delete(m.rq);w.ok()}return}
+    if(m.t==='joined'){const w=S.wait.get(m.rq);if(R){R.joined=true;R.sent=null;if(Object.keys(R.mine).length){raw({t:'pres',room:R.name,p:R.mine});R.sent=sentOf(R.mine)}}if(w){S.wait.delete(m.rq);w.ok()}return}
     if(m.t==='peers'&&R&&Array.isArray(m.peers)){R.pres.clear();for(const x of m.peers.slice(0,64))if(x&&typeof x.peer==='string'&&x.peer.length<=32)R.pres.set(x.peer,x.peer===S.id?R.mine:(x.presence&&typeof x.presence==='object'?Object.freeze(x.presence):{}));if(S.id)R.pres.set(S.id,R.mine);R.fire();return}
+    if(m.t==='pp'&&R&&typeof m.peer==='string'&&m.peer.length<=32){if(m.peer===S.id)return;const cur=Object.assign({},R.pres.get(m.peer)||{});
+      if(m.p&&typeof m.p==='object'&&!Array.isArray(m.p))for(const k of Object.keys(m.p).slice(0,64))cur[k]=m.p[k];if(Array.isArray(m.d))for(const k of m.d.slice(0,64))if(typeof k==='string')delete cur[k];
+      R.pres.set(m.peer,Object.freeze(cur));R.fire();return}
     if(m.t==='pres'&&R&&typeof m.peer==='string'&&m.peer.length<=32){if(m.peer===S.id)return;R.pres.set(m.peer,m.p&&typeof m.p==='object'&&!Array.isArray(m.p)?Object.freeze(m.p):{});R.fire();return}
     if(m.t==='left'&&R&&typeof m.peer==='string'){if(R.pres.delete(m.peer))R.fire();return}
     if(m.t==='err'){
@@ -94,13 +107,13 @@ function wsrCreate(){
     if(S.dead)return;clearTimeout(S.timer);S.timer=null;
     let ws;try{ws=new WebSocket(wsrUrl())}catch(e){S.why='Dirección del servidor no válida';return retry()}
     S.ws=ws;S.lastRx=Date.now();
-    ws.onopen=()=>{if(S.ws!==ws)return;raw({t:'hello',v:WSR_PROTO,sid:S.sid})};
-    ws.onmessage=e=>{if(S.ws!==ws)return;let m;try{m=JSON.parse(e.data)}catch(x){return}later(()=>{if(S.ws===ws)onMsg(m)})};
+    ws.onopen=()=>{if(S.ws!==ws)return;raw(window.NOPP?{t:'hello',v:WSR_PROTO,sid:S.sid}:{t:'hello',v:WSR_PROTO,sid:S.sid,caps:{pp:1}})};
+    ws.onmessage=e=>{if(S.ws!==ws)return;NETST.bi+=typeof e.data==='string'?e.data.length:0;NETST.mi++;let m;try{m=JSON.parse(e.data)}catch(x){return}laterIn(()=>{if(S.ws===ws)onMsg(m)})};
     ws.onclose=()=>{if(S.ws!==ws)return;S.ws=null;setConn(false);if(!S.dead)retry()};
     ws.onerror=()=>{};
   }
   function retry(){if(S.dead||S.timer)return;const d=Math.min(15,Math.pow(2,S.tries++))*1000*(0.8+Math.random()*.4);S.retryAt=Date.now()+d;if(!S.ever)S.why=S.tries>1?'No se pudo conectar con el servidor de salas':'';S.timer=setTimeout(()=>{S.timer=null;connect()},d)}
-  S.ping=setInterval(()=>{if(!S.ws)return;if(S.ws.readyState===1){raw({t:'ping',n:Date.now()});if(Date.now()-S.lastRx>15000){try{S.ws.close()}catch(e){}}}},5000);
+  S.ping=setInterval(()=>{if(!S.ws)return;if(S.ws.readyState===1){raw({t:'ping',n:Date.now()});if(Date.now()-S.lastRx>15000){try{S.ws.close()}catch(e){}}}},2000);
   /* al volver a la pestaña, reconectar de inmediato */
   try{document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.conn&&!S.dead&&S.timer){clearTimeout(S.timer);S.timer=null;S.tries=Math.max(0,S.tries-1);connect()}});addEventListener('online',()=>{if(!S.conn&&!S.dead){clearTimeout(S.timer);S.timer=null;connect()}})}catch(e){}
   /* ganchos para pruebas automáticas */

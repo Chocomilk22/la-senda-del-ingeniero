@@ -14,7 +14,7 @@ const OL={st:'off',why:'',lobby:null,room:null,fb:false,sala:'',peers:new Map(),
 const OL_MAX=8,OL_PUB='plaza';
 const OL_EMO=['¡Hola!','¡Por aquí!','¡Ayuda!','¡Bien hecho!','¡Vamos!','¡Gracias!'];
 const OL_COL=['#ff8a5a','#7dffb0','#c08aff','#ffd84a','#5ad8ff','#ff6fb0','#a0ff5a','#ffb347'];
-const OL_KEYS=['n','sala','z','x','y','f','w','s','hp','mh','d','sh','wk','hv','cg','k','r','j','e'];
+const OL_KEYS=['n','sala','z','x','y','f','w','s','hp','mh','d','sh','wk','hv','cg','k','r','j','e','m'];
 
 function olClean(s){s=String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').replace(/\s+/g,' ').trim();return s.slice(0,16)||'Jugador'}
 function olCode(s){return String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)}
@@ -95,14 +95,15 @@ function olState(){
   const p=G.p,r1=x=>Math.round((x||0)*10)/10,r2=x=>Math.round((x||0)*100)/100;
   o.x=r1(p.x);o.y=r1(p.y);o.f=r2(p.face);o.w=typeof wpnKey==='function'?wpnKey():'espada';o.s=SKINS[SV.skin]?SV.skin:'azul';
   o.hp=Math.max(0,Math.round(p.hp||0));o.mh=Math.round(G.maxhp||12);o.d=p.dead?1:0;o.sh=p.shield?1:0;o.wk=p.swimK>.05?r1(p.swimK):0;
-  o.hv=p.hv?1:0;o.cg=p.chg>0?1:0;o.k=OL.kv;o.r=OL.rv;o.j=OL.jv;o.e=OL.ev;
+  o.hv=p.hv?1:0;o.cg=p.chg>0?1:0;o.k=OL.kv;o.r=OL.rv;o.j=OL.jv;o.e=OL.ev;o.m=OL.emo||null;
   Object.assign(o,coState());
   return o;
 }
 function olPres(force){
   const L=OL.lobby;if(!L)return;
   const tgt=OL.room||(OL.fb&&OL.sala?L:null),full=olState();
-  if(tgt){const s=JSON.stringify(full);if(force||s!==OL.last){OL.last=s;tgt.presence(full).catch(e=>{OL.lastErr=String(e&&e.message||e).slice(0,80)})}}
+  if(tgt){const s=JSON.stringify(full);if(force||s!==OL.last){OL.last=s;full.tm=Math.round(performance.now());   /* hora del emisor: ordena las muestras al otro lado */
+    if(OL.tr==='claude'){NETST.bo+=s.length;NETST.mo++}tgt.presence(full).catch(e=>{OL.lastErr=String(e&&e.message||e).slice(0,80)})}}
   if(tgt!==L){const lo={};for(const k of OL_KEYS)lo[k]=null;lo.v=1;lo.n=full.n;lo.sala=full.sala;const s=JSON.stringify(lo);if(force||s!==OL.lastL){OL.lastL=s;L.presence(lo).catch(()=>{})}}
 }
 /* acciones del jugador local: se detectan mirando su estado, sin tocar el combate */
@@ -127,8 +128,9 @@ function olPump(dt){
   OL.minT-=dt;OL.sendT-=dt;
   const act=olWatch();
   if(act)OL.wantAct=true;   /* una acción sale en cuanto lo permite el límite de envíos */
-  if((OL.sendT<=0||OL.wantAct)&&OL.minT<=0){OL.sendT=1/12;OL.minT=.05;OL.wantAct=false;olPres(false)}
-  if(press.KeyY&&state==='play'&&OL.sala)olEmote(0);
+  /* frecuencia según quién te ve: 12 Hz con compañeros en tu zona, 4 Hz si están en otra, 1 Hz si estás solo en la sala */
+  if((OL.sendT<=0||OL.wantAct)&&OL.minT<=0){const near=G&&G.pvp||(typeof coGroupN==='function'&&coGroupN()>0),any=olCount()>0;OL.sendT=!OL.sala||near?1/12:any?1/4:1;OL.minT=.05;OL.wantAct=false;olPres(false)}
+  /* la tecla Y abre la rueda de gestos (x_emote.js): «Saludar» sale elegido y envía también el «¡Hola!» de siempre */
   for(const f of OL.feed)f.t-=dt;OL.feed=OL.feed.filter(f=>f.t>0);if(OL.meEmoT>0)OL.meEmoT-=dt;
   try{coTick(dt)}catch(e){if(!CO.warn){CO.warn=1;console.warn('coop',e)}}
   try{ptTick(dt)}catch(e){if(!PT.warn){PT.warn=1;console.warn('grupo',e)}}
@@ -159,17 +161,45 @@ function olPeers(ps){
 }
 function olGone(k,R){if(R.named)olFeed(R.name+' salió de la sala','#ffb08a');olHide(R);if(R.h)OL.pool.push(R.h);R.h=null;OL.peers.delete(k)
 }
+/* reloj de red: con la hora del emisor (tm) cada muestra se coloca en el tiempo en que ocurrió y se reproduce con un
+   pequeño retraso que se adapta a la conexión (intervalo de envío + irregularidad medida), sin depender de cuándo llegó */
+const olP90=a=>{if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(s.length*.9))]};
+function olClock(R,pr){
+  const tm=olNum(pr.tm,0,1e11),now=performance.now();
+  if(tm==null){R.tL=null;R.buf=null;return}
+  const o=now-tm;
+  if(R.om==null||o<R.om-4000||o-R.om>4000||(R.ltm!=null&&tm<R.ltm)){R.om=o;R.ivs=[];R.exs=[];R.ltm=null;R.buf=[]}
+  else if(o<R.om)R.om=o;else R.om+=(o-R.om)*.002;
+  if(R.ltm!=null){const iv=tm-R.ltm;if(iv>0&&iv<400){R.ivs.push(iv);if(R.ivs.length>16)R.ivs.shift()}}
+  R.ltm=tm;R.exs.push(o-R.om);if(R.exs.length>40)R.exs.shift();
+  R.dlT=clamp(olP90(R.ivs.length?R.ivs:[1000/12])+olP90(R.exs)+8,60,300);
+  R.tL=tm+R.om;
+}
+/* muestra con hora: si llevaba un rato sin llegar nada (estaba quieto), se supone quieto hasta justo antes */
+function olBuf(b,t,x,y,n){const L=b[b.length-1];if(L&&t<=L.t)return;if(L&&t-L.t>250)b.push({t:t-1000/12,x:L.x,y:L.y});b.push({t,x,y});if(b.length>n)b.shift()}
+/* posición en el instante rt: interpola entre las dos muestras que lo rodean; si no hay una posterior, se queda en la última */
+function olAt(b,rt){
+  while(b.length>2&&b[1].t<=rt)b.shift();
+  const a=b[0];if(rt<=a.t||b.length<2)return b.length<2?[b[0].x,b[0].y,0,0]:[a.x,a.y,0,0];
+  const c=b[1];if(rt>c.t)return[c.x,c.y,0,0];
+  const d=Math.max(1,c.t-a.t),f=(rt-a.t)/d;return[a.x+(c.x-a.x)*f,a.y+(c.y-a.y)*f,(c.x-a.x)/d*1000,(c.y-a.y)/d*1000];
+}
 function olRecv(R,pr){
+  olClock(R,pr);
+  {const now=performance.now();if(R.rxT){const d=now-R.rxT;if(d<3000){R.ia=R.ia?R.ia+(d-R.ia)*.1:d;R.iaj=(R.iaj||0)+(Math.abs(d-R.ia)-(R.iaj||0))*.1}}R.rxT=now}
   const P={n:olClean(pr.n),z:typeof pr.z==='string'?pr.z.slice(0,12):'menu',x:olNum(pr.x,-1e6,1e6),y:olNum(pr.y,-1e6,1e6),f:olNum(pr.f,-50,50)||0,
     w:typeof pr.w==='string'&&WPN[pr.w]?pr.w:'espada',s:typeof pr.s==='string'&&SKINS[pr.s]?pr.s:'azul',hp:olNum(pr.hp,0,999)||0,mh:olNum(pr.mh,1,999)||12,
     d:!!pr.d,sh:!!pr.sh,wk:olNum(pr.wk,0,1)||0,hv:!!pr.hv,cg:!!pr.cg};
   if(!pr.n)return;   /* presencia vacía (recién llegado o reconectando): se conserva lo último conocido */
   R.name=P.n;if(!R.named){R.named=true;olFeed('¡'+R.name+' entró a la sala!','#7dffb0');sfx('appear')}
-  if(P.z!==R.z){R.z=P.z;R.snap=true}
+  if(P.z!==R.z){R.z=P.z;R.snap=true;if(R.ivs)R.ivs.length=0}
   if(P.x!=null&&P.y!=null){const now=performance.now()/1000;
     if(R.tS&&!R.snap){const d=Math.max(.04,now-R.tS);let vx=(P.x-R.tx)/d,vy=(P.y-R.ty)/d;const v=Math.hypot(vx,vy);if(v>400){vx*=400/v;vy*=400/v}R.vx=vx;R.vy=vy}else{R.vx=0;R.vy=0}
-    R.tx=P.x;R.ty=P.y;R.tS=now}
+    R.tx=P.x;R.ty=P.y;R.tS=now;
+    if(R.tL!=null){const b=R.buf||(R.buf=[]);if(R.snap)b.length=0;olBuf(b,R.tL,P.x,P.y,16)}}
   const q=R.q,ar=(a,n)=>Array.isArray(a)&&a.length>=n&&olNum(a[0],0,1e9)!=null;
+  /* gesto del compañero (y unirse si es de equipo y estoy cerca y libre) */
+  if(ar(pr.m,2)&&typeof pr.m[1]==='string'){if(R.seq.m!==pr.m[0]){R.seq.m=pr.m[0];const id=pr.m[1].slice(0,12);if(EMO_BY[id]){q.emo=id;q.emoT=0;emoJoin(R,id)}}}else if(q.emo)q.emo=null;
   if(ar(pr.k,4)){if(R.seq.k!=null&&pr.k[0]!==R.seq.k){const c=clamp(olNum(pr.k[1],1,3)|0,1,3),kind=clamp(olNum(pr.k[2],0,2)|0,0,2),dir=olNum(pr.k[3],-50,50)||0;
       q.swDir=dir;q.face=dir;if(kind===2){q.spin=SPINT}else{q.combo=c;q.sw=.26;q.swHit=true}R.pend.push({t:kind===2?.12:.09,c,kind});if(R.pend.length>6)R.pend.shift()}R.seq.k=pr.k[0]}
   if(ar(pr.r,3)){if(R.seq.r!=null&&pr.r[0]!==R.seq.r){q.rl=RLT;q.rlT=RLT;q.rdx=olNum(pr.r[1],-1,1)||0;q.rdy=olNum(pr.r[2],-1,1)||0}R.seq.r=pr.r[0]}
@@ -192,11 +222,14 @@ function olAssist(q,c,kind){
 function olHide(R){R.vis=false;const h=R.h;if(h)for(const o of [h.root,h.sword,h.shield,h.cape,h.hat,h.ballFx])if(o)o.visible=false}
 function olStep(R,dt){
   if(R.cine){heroAnim(R.q,dt);return}   /* lo mueve la cinemática del combo de equipo */
-  const q=R.q,P=R.P,now=performance.now()/1000,age=Math.min(.25,now-R.tS);
-  const tx=R.tx+R.vx*age,ty=R.ty+R.vy*age;
+  const q=R.q,P=R.P;let tx,ty,vx=R.vx,vy=R.vy,k=1-Math.exp(-dt*14);
+  if(R.buf&&R.buf.length&&R.tL!=null){   /* búfer de interpolación con retraso adaptativo */
+    const ms=dt*1000;R.dl=R.dl==null?(R.dlT||110):R.dl+clamp((R.dlT||110)-R.dl,-.1*ms,.05*ms);   /* baja hasta 10 % más rápido, sube 5 % */
+    [tx,ty,vx,vy]=olAt(R.buf,performance.now()-R.dl);k=1-Math.exp(-dt*60);
+  }else{const now=performance.now()/1000,age=Math.min(.25,now-R.tS);tx=R.tx+R.vx*age;ty=R.ty+R.vy*age}   /* compañero con versión antigua */
   if(R.snap||hyp(tx-q.x,ty-q.y)>14*T){q.x=tx;q.y=ty;if(q.an){q.an.px=tx;q.an.py=ty;q.an.vx=0;q.an.vy=0}R.snap=false}
-  else{const k=1-Math.exp(-dt*14);q.x+=(tx-q.x)*k;q.y+=(ty-q.y)*k}
-  q.face=P.f;q.moving=Math.hypot(R.vx,R.vy)>6;
+  else{q.x+=(tx-q.x)*k;q.y+=(ty-q.y)*k}
+  q.face=P.f;q.moving=Math.hypot(vx,vy)>6;if(q.emo){q.emoT+=dt;const E=EMO_BY[q.emo];if(!E||!E.loop&&q.emoT>E.d+.5)q.emo=null}
   q.sw=Math.max(0,q.sw-dt);q.rl=Math.max(0,q.rl-dt);q.jmp=Math.max(0,q.jmp-dt);q.spin=Math.max(0,q.spin-dt);
   q.shield=P.sh&&!P.d;q.dead=P.d;q.swimK=P.wk;q.swim=P.wk>.5;q.hv=P.hv?(q.hv||{t:.2,w:.4}):null;q.chg=P.cg?.3:0;q.wpn=P.w;q.hp=P.hp;q.max=P.mh;
   heroAnim(q,dt);
@@ -300,7 +333,7 @@ function drawOnline(){
   OL_EMO.forEach((s,i)=>uiBtn(s,182+i*100,372,96,30,()=>olEmote(i),{sz:11}));
   uiBtn('SALIR DE LA SALA',380,428,200,28,()=>olLeave(),{sz:12});
   coPanelBtns();
-  txt('JUGAR JUNTOS: toda la historia en grupo · En la arena, todos contra todos · Tecla Y: saludar',480,416,9,'#8890a8','center',false);
+  txt('JUGAR JUNTOS: toda la historia en grupo · En la arena, todos contra todos · Tecla Y: gestos y saludos',480,416,9,'#8890a8','center',false);
   back();
 }
 

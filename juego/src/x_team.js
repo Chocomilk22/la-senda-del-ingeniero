@@ -97,6 +97,7 @@ function tcLaunch(tks){
 
 /* ---------------- la cinemática del combo ---------------- */
 function tcStart(n,k,cx,cy,tks){
+  stat('combos');
   if(!G||!G.p||!G.L||TC.run)return;
   if(state==='pause'||state==='map'){UI.panel=null;state='play'}
   if(state!=='play'){TC.pend=[n,k,cx,cy,tks];TC.pendT=performance.now();return}

@@ -68,6 +68,7 @@ function execute(e){
   hurtEnemy(e,e.hp+99,a,420,true);G.slow2=.7;G.hitstop=.22;G.shk=12;G.punch=.35;G.endX=e.x;G.endY=e.y;
   banner('¡REMATE!','#ffb347',1.2);p.hp=Math.min(G.maxhp,p.hp+2);p.inv=Math.max(p.inv,.8);furyAdd(25);stat('remates');
   for(let i=0;i<30;i++)part(e.x,e.y,i%3?'#ffb347':'#ffffff',180);ring(e.x,e.y,70,'#ffb347');shockAt(e.x,e.y,1.6);sfx('nova');sfx('kill');
+  finStart(e);
 }
 function stunAdd(e,v){
   if(e.dead||e.type==='boss'||e.stunned)return;e.stunBy=CO.hitBy||CO.tk;e.stnM=e.stnM||(e.max*1.6+3)*(e.type==='imp'?3:1);e.stn=(e.stn||0)+v;

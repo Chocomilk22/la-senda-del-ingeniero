@@ -5,7 +5,7 @@
    ===================================================================== */
 var R3W,R3H;
 let GLOK=false,CY=0,CYV=0,CAME=[0,0,0];
-const QL={lvl:'alta',rs:1,max:1,warm:0,ft:16.7,slow:0,fast:0,post:true,ao:true,sh:2048,grass:1};
+const QL={det:0,lvl:'alta',rs:1,max:1,warm:0,ft:16.7,slow:0,fast:0,post:true,ao:true,sh:2048,grass:1};
 const RT={ok:true};if(APL){QL.lvl='media';QL.rs=APL.rs}else if(/Mobi|Android|iPad/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent))||(navigator.hardwareConcurrency||8)<=4){QL.lvl='media';QL.rs=.85}
 /* iPad/iPhone: las capas de barniz, terciopelo e iridiscencia (dos reflejos extra por píxel) se apagan */
 if(APL){const PM=THREE.MeshPhysicalMaterial;THREE.MeshPhysicalMaterial=class extends PM{constructor(p){super(p);this.clearcoat=0;this.sheen=0;this.iridescence=0;this.transmission=0}}}
@@ -130,6 +130,8 @@ function loadAssets(){
 }
 /* compila los shaders tal como se van a usar. Con post-proceso la escena se dibuja en un búfer intermedio
    (sin mapeo de tonos): esa variante es distinta de la de pantalla y compilar la otra no evita el tirón */
+/* la oclusión lee la profundidad del búfer donde se acaba de dibujar la escena (el de lectura al empezar) */
+function compRender(){const ao=PASSES.ao;if(ao&&ao._renderGBuffer===false){const d=COMP.readBuffer.depthTexture;if(d){ao.gtaoMaterial.uniforms.tDepth.value=d;ao.pdMaterial.uniforms.tDepth.value=d;ao.depthRenderMaterial.uniforms.tDepth.value=d}}COMP.render()}
 function rnCompile(scene,cam){const rt=RN.getRenderTarget();try{RN.setRenderTarget(QL.post&&COMP?COMP.renderTarget1:null);RN.compile(scene,cam)}catch(e){console.warn('compile',e)}finally{RN.setRenderTarget(rt)}}
 /* sube a la GPU las texturas de una escena antes de su primer fotograma */
 function rnUpload(scene){const seen=R3.upl||(R3.upl=new WeakSet());scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
@@ -138,7 +140,7 @@ function rnUpload(scene){const seen=R3.upl||(R3.upl=new WeakSet());scene.travers
    que pueda usarse después (rayos, desenfoque, oclusión), así el primer fotograma real no se traba */
 function rnDry(scene){if(!GLOK||!COMP)return;const P=PASSES,keep=[P.rays&&P.rays.enabled,P.dof&&P.dof.enabled,P.ao&&P.ao.enabled,P.up&&P.up.enabled];
   try{if(P.rays)P.rays.enabled=QL.post&&(!APL||APL.rays);if(P.dof){P.dof.enabled=QL.post;P.dof.scene=scene}if(P.ao){P.ao.enabled=QL.post;P.ao.scene=scene}if(P.up)P.up.enabled=QL.post;
-    P.render.scene=scene;RN.shadowMap.needsUpdate=true;terPre(scene);try{if(QL.post)COMP.render();else{RN.setRenderTarget(null);RN.render(scene,CAM)}}finally{terPost()}}
+    P.render.scene=scene;RN.shadowMap.needsUpdate=true;terPre(scene);try{if(QL.post)compRender();else{RN.setRenderTarget(null);RN.render(scene,CAM)}}finally{terPost()}}
   catch(e){console.warn('dry',e)}finally{if(P.rays)P.rays.enabled=keep[0];if(P.dof)P.dof.enabled=keep[1];if(P.ao)P.ao.enabled=keep[2];if(P.up)P.up.enabled=keep[3]}}
 function rnUploadAll(){const seen=R3.upl||(R3.upl=new WeakSet());for(const g of [R3.tex,R3.hdr])for(const k in g){const t=g[k];if(t&&t.isTexture&&!seen.has(t)){seen.add(t);try{RN.initTexture(t)}catch(e){}}}}
 /* ---------------- materiales compartidos ---------------- */
@@ -239,6 +241,9 @@ QL.win=[];QL.cool=0;QL.changes=0;QL.budget=1000/60;QL.cap=0;QL.hi=0;
 function escMode(){const m=SV&&SV.opt&&SV.opt.esc;return m==='nativo'||m==='rend'?m:'auto'}
 function escName(){const m=escMode();return(m==='nativo'?'NATIVO':m==='rend'?'RENDIMIENTO':'INTELIGENTE')+' · '+Math.round(QL.rs*100)+' %'}
 function escStep(d){const L=ESC_LV.filter(v=>v<=QL.max+1e-6);let i=L.findIndex(v=>Math.abs(v-QL.rs)<.026);if(i<0)i=L.findIndex(v=>v<QL.rs);if(i<0)i=L.length-1;const j=clamp(i+d,0,L.length-1);if(j===i)return false;QL.rs=L[j];QL.changes++;QL.win.length=0;return true}
+/* escalones de detalle: antes de bajar la resolución se recorta lo que casi no se ve
+   1: menos partículas y efectos lejanos fuera · 2: además sombras en fotogramas alternos · 3: además los lejanos se animan a la mitad */
+function detStep(d){const n=clamp((QL.det|0)+d,0,3);if(n===(QL.det|0))return false;QL.det=n;QL.changes=(QL.changes||0)+1;QL.win.length=0;return true}
 function qualityTick(rdt){
   const ms=rdt*1000,m=escMode();QL.warm+=rdt;QL.cool-=rdt;
   if(m==='nativo'){QL.rs=QL.max;return}
@@ -254,11 +259,12 @@ function qualityTick(rdt){
   /* en iPad/iPhone se reacciona antes: la meta son 60 fps estables */
   if(med>B*(APL?1.1:1.2)){QL.slow+=rdt;QL.fast=0}else{QL.slow=Math.max(0,QL.slow-rdt*2);QL.fast=p90<B*.82?QL.fast+rdt:0}
   if(QL.slow>(APL?1:1.6)&&QL.cool<=0){QL.slow=0;QL.cool=APL?2.5:4;
-    if(!escStep(1)&&(SV.opt.q||'auto')==='auto'){
+    if(!detStep(1)&&!escStep(1)&&(SV.opt.q||'auto')==='auto'){
       if(med>B*1.6&&QL.lvl!=='baja'){if(QL.lvl==='alta'){QL.lvl='media';QL.rs=.85;applyQuality()}else if(QL.lvl==='media'){QL.lvl='baja';QL.rs=.8;applyQuality()}QL.cool=8;QL.win.length=0}
       /* iPad/iPhone muy calientes o antiguos: 30 fps estables en vez de 40 a saltos */
       else if(APL&&QL.lvl==='baja'&&med>B*1.25){QL.cap30=true;QL.win.length=0}}}
-  if(QL.fast>6&&QL.cool<=0&&QL.rs<QL.max-1e-6){QL.fast=0;QL.cool=8;escStep(-1)}
+  /* al recuperar se devuelve primero la resolución (lo que más se nota) y luego el detalle */
+  if(QL.fast>6&&QL.cool<=0&&(QL.rs<QL.max-1e-6||QL.det>0)){QL.fast=0;QL.cool=8;if(QL.rs<QL.max-1e-6)escStep(-1);else detStep(-1)}
 }
 /* ---------------- escena, cámara, luces, post-proceso ---------------- */
 function initRender(){
@@ -271,11 +277,14 @@ function initRender(){
   R3.lights=[];for(let i=0;i<(APL?APL.lights:6);i++){const l=new THREE.PointLight(0xffaa55,0,7,1.6);R3.lights.push(l)}
   for(const s of [SCENE,TSCENE]){}
   SCENE.add(SUN,SUN.target,HEMI);for(const l of R3.lights)SCENE.add(l);
-  COMP=new THREE.EffectComposer(RN,new THREE.WebGLRenderTarget(960,540,{type:THREE.HalfFloatType}));
+  /* la profundidad de la escena queda en una textura: la oclusión ambiental la reutiliza en vez de volver a dibujar
+     toda la escena una segunda vez (cada búfer del compositor tiene la suya, así nunca se lee y escribe la misma) */
+  {const rt=new THREE.WebGLRenderTarget(960,540,{type:THREE.HalfFloatType});if(!APL)rt.depthTexture=new THREE.DepthTexture(960,540);COMP=new THREE.EffectComposer(RN,rt)}
   PASSES.render=new THREE.RenderPass(SCENE,CAM);COMP.addPass(PASSES.render);
   if(!APL)try{PASSES.ao=new THREE.GTAOPass(SCENE,CAM,960,540);PASSES.ao.blendIntensity=1;if(PASSES.ao.updateGtaoMaterial)PASSES.ao.updateGtaoMaterial({radius:.5,distanceExponent:1.6,thickness:1.2,scale:1.15,samples:12});
     /* los sprites y efectos aditivos no deben generar oclusión (evita rectángulos oscuros al cargar la espada) */
     PASSES.ao._overrideVisibility=function(){const cache=this._visibilityCache;this.scene.traverse(o=>{if(!o.visible)return;const m=o.material;if(o.isPoints||o.isLine||o.isLine2||o.isSprite||(m&&!Array.isArray(m)&&((m.transparent&&m.depthWrite===false)||m.blending===THREE.AdditiveBlending))){o.visible=false;cache.push(o)}})};
+    if(COMP.renderTarget1.depthTexture&&COMP.renderTarget2.depthTexture&&COMP.renderTarget1.depthTexture!==COMP.renderTarget2.depthTexture)PASSES.ao.setGBuffer(COMP.renderTarget1.depthTexture);
     COMP.addPass(PASSES.ao)}catch(e){console.warn('GTAO',e);PASSES.ao=null}
   PASSES.san=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);if(any(isnan(c))||any(isinf(c)))c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(min(c.rgb,vec3(64.)),c.a);}'});COMP.addPass(PASSES.san);
   /* profundidad de campo cinematográfica (solo en cinemáticas) */
@@ -339,8 +348,8 @@ function renderFrame(scene,o){
   if(PASSES.dof){const on=!!o.dof&&QL.post&&QL.lvl!=='baja';PASSES.dof.enabled=on;if(on){PASSES.dof.scene=scene;const u=PASSES.dof.uniforms;u.focus.value=o.dof.focus;u.aperture.value=o.dof.ap||.0007;u.maxblur.value=o.dof.max||.008}}
   if(PASSES.rays){const r=o.rays,on=!!r&&QL.post&&QL.lvl!=='baja'&&(!APL||APL.rays);PASSES.rays.enabled=on;if(on){const u=PASSES.rays.uniforms;u.uSun.value.set(r.x,r.y);u.uK.value=r.k;u.uCol.value.set(r.c[0],r.c[1],r.c[2]);u.uN.value=APL?10:QL.lvl==='alta'?22:13}}
   /* iPad/iPhone: el mapa de sombras se redibuja en fotogramas alternos (la mitad de trabajo, sin desajustes) */
-  if(APL){RN.shadowMap.autoUpdate=false;RT.shF=(RT.shF||0)+1;RN.shadowMap.needsUpdate=(RT.shF&1)===1||!!o.shNow||!!QL.cap30}
-  terPre(scene);try{if(QL.post)COMP.render();else{RN.setRenderTarget(null);RN.render(scene,CAM)}}finally{terPost()}
+  if(APL||QL.det>=2){RN.shadowMap.autoUpdate=false;RT.shF=(RT.shF||0)+1;RN.shadowMap.needsUpdate=(RT.shF&1)===1||!!o.shNow||!!QL.cap30}else RN.shadowMap.autoUpdate=true;
+  terPre(scene);try{if(QL.post)compRender();else{RN.setRenderTarget(null);RN.render(scene,CAM)}}finally{terPost()}
 }
 function setCam(cam){
   const tg=typeof gH==='function'?gH(cam.c[0],cam.c[2]):0,cy=cam.c[1]+tg;let ey=Math.max(cam.e[1]+tg,(tg||cam.e[1]!==undefined)&&typeof gH==='function'?gH(cam.e[0],cam.e[2])+.5:-99);

@@ -75,11 +75,11 @@ function drawHUD(){
     }
   }
   if(state==='play'){drawObjective();drawBanner()}
-  if(G.msg&&G.msg.t>0&&state==='play'&&!(G.bubbles&&G.bubbles.length)){const age=(G.msg.d0||G.msg.t)-G.msg.t,ki=Math.min(1,age*5),e=1-Math.pow(1-ki,3),a=Math.min(e,G.msg.t*3),w=Math.min(720,wrapW(G.msg.s)+44)*(.92+.08*e);ctx.save();ctx.globalAlpha=a;ctx.translate(0,(1-e)*-10);rr(480-w/2,106,w,32,10);ctx.fillStyle='rgba(10,8,30,.82)';ctx.fill();ctx.strokeStyle='rgba(255,216,74,.85)';ctx.lineWidth=1.5;ctx.stroke();txt(G.msg.s,480,122,15,'#fff','center');ctx.restore()}
+  if(G.msg&&G.msg.t>0&&state==='play'&&!EMW.open&&!(G.bubbles&&G.bubbles.length)){const age=(G.msg.d0||G.msg.t)-G.msg.t,ki=Math.min(1,age*5),e=1-Math.pow(1-ki,3),a=Math.min(e,G.msg.t*3),w=Math.min(720,wrapW(G.msg.s)+44)*(.92+.08*e);ctx.save();ctx.globalAlpha=a;ctx.translate(0,(1-e)*-10);rr(480-w/2,106,w,32,10);ctx.fillStyle='rgba(10,8,30,.82)';ctx.fill();ctx.strokeStyle='rgba(255,216,74,.85)';ctx.lineWidth=1.5;ctx.stroke();txt(G.msg.s,480,122,15,'#fff','center');ctx.restore()}
   if(state==='play')drawBubbles();
   if(L.world&&(state==='play'||state==='map'))drawWorldHUD();
-  if(G.lvl===0&&G.time<20&&state==='play'&&!tchVisible()&&!padOn()){
-    const l=['WASD: mover · Shift/L: rodar en bola (quieto = atrás)','J/Espacio: espada (combo x3) · mantén J: carga giratoria','K: escudo (gira con WASD) · K+J: golpe de escudo','Z (mantén): fijar objetivo · F: salto de ataque','Q: Inteligencia · E: Creatividad · R: Innovación','I: ataque pesado · 1-4: armas · T: lanzar/recuperar hacha','G: Golpe Maestro (con la furia llena) · O: modo foto','C/V o ratón: cámara · TAB: mapa · ENTER: hablar/entrar','U: inventario · X: objeto rápido · nada en los lagos',...(OL.sala?['B: combo de equipo (online, con la SINCRONÍA llena)']:[])];
+  if(G.lvl===0&&G.time<20&&state==='play'&&!tchVisible()&&!padOn()&&!EMW.open){
+    const l=['WASD: mover · Shift/L: rodar en bola (quieto = atrás)','J/Espacio: espada (combo x3) · mantén J: carga giratoria','K: escudo (gira con WASD) · K+J: golpe de escudo','Z (mantén): fijar objetivo · F: salto de ataque','Q: Inteligencia · E: Creatividad · R: Innovación','I: ataque pesado · 1-4: armas · T: lanzar/recuperar hacha','G: Golpe Maestro (con la furia llena) · O: modo foto','C/V o ratón: cámara · TAB: mapa · ENTER: hablar/entrar','U: inventario · X: objeto rápido · Y: gestos · nada en lagos',...(OL.sala?['B: combo de equipo (online, con la SINCRONÍA llena)']:[])];
     rr(552,352,392,176,10);ctx.fillStyle='rgba(10,8,30,.55)';ctx.fill();
     l.forEach((s,i)=>txt(s,564,368+i*18,11.5,'#dfe6ff'));
   }
@@ -919,13 +919,14 @@ let last=0,BGN=0;
    la de atrás se dibuja a 30 fps para dejarle la tarjeta gráfica a la que estás usando */
 function bgThrottle(){try{return !!(OL&&OL.sala)&&!document.hasFocus()&&!padOn()}catch(e){return false}}
 function loop(now){
-  const raw=Math.min(.1,(now-last)/1000||0.016);last=now;
+  const fms=(now-last)||16.7,raw=Math.min(.1,(now-last)/1000||0.016);last=now;
   const thr=bgThrottle(),skipR=(thr||(QL.cap30&&raw<.025))&&((BGN++)&1)===1,w0=performance.now();
   if(RT.lost){for(const k in press)press[k]=false;requestAnimationFrame(loop);return}
   if(GLOK&&!document.hidden&&!thr)qualityTick(Math.min(raw,.25));
   /* subpasos: con fps bajos la lógica sigue a velocidad real (sin cámara lenta) */
   const n=state==='play'||state==='cine'?Math.min(3,Math.max(1,Math.ceil(raw/.0345))):1,dt=n>1?raw/n:Math.min(.033,raw);
-  try{for(let i=0;i<n;i++){tt+=dt;update(dt);if(i===0)for(const k in press)press[k]=false}if(!skipR)render()}catch(err){console.error(err)}
+  try{const u0=performance.now();for(let i=0;i<n;i++){tt+=dt;update(dt);if(i===0){perfFrame(fms,0,0,false,1);for(const k in press)press[k]=false}}const u1=performance.now();
+    if(!skipR){if(RN&&RN.info){RN.info.autoReset=false;RN.info.reset()}render()}const u2=performance.now();perfFrame(fms,u1-u0,u2-u1,!skipR)}catch(err){console.error(err)}
   RT.work=performance.now()-w0;
   for(const k in press)press[k]=false;
   requestAnimationFrame(loop);

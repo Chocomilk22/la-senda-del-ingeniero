@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versi%C3%B3n-3.16.0-ffd84a?labelColor=0b0a24">
+  <img alt="Versión" src="https://img.shields.io/badge/versi%C3%B3n-3.17.0-ffd84a?labelColor=0b0a24">
   <img alt="Three.js r187" src="https://img.shields.io/badge/Three.js-r187-5ad8ff?logo=threedotjs&logoColor=white&labelColor=0b0a24">
   <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2-990000?logo=webgl&logoColor=white&labelColor=0b0a24">
   <img alt="Plataformas" src="https://img.shields.io/badge/iPad%20%C2%B7%20iPhone%20%C2%B7%20PC%20%C2%B7%20Mando-compatible-c9b8ff?labelColor=0b0a24">
@@ -68,6 +68,17 @@ Capturas reales del juego a 1920×1080, con la calidad **Ultra**.
 | **En tu computadora** | Mira [Ejecutarlo en tu computadora](#ejecutarlo-en-tu-computadora). |
 
 > En Render (plan gratuito) el servidor se duerme si nadie juega. La primera conexión online del día puede tardar hasta un minuto.
+
+## Novedades de la 3.17.0 · Combate AAA
+
+- **Combate más responsivo:** los golpes y esquivas pulsados durante otro golpe ya no se pierden y la esquiva cancela el golpe que aún no ha impactado. El golpe te acerca al enemigo que tienes delante y tiene 3 variaciones.
+- **Reacciones y equilibrio:** los enemigos reaccionan según el impacto (ligera, pesada o derribo). Si recibes tres golpes seguidos te tambaleas, y rodando te recuperas.
+- **Cinemáticas de combate sin parar la partida:** remates con 4 planos de cámara que no se repiten, presentación de élites y animación de victoria. En línea solo se mueve tu cámara.
+- **Gestos (Y):** rueda con 12 gestos animados y 2 de equipo, algunos desbloqueables, sincronizados en línea.
+- **Online más ligero:** el servidor ya no devuelve a cada jugador su propia presencia y solo se envía lo que cambia.
+  - En las pruebas, la descarga del anfitrión bajó de 30,6 a 1,6 KB/s.
+  - La interpolación adaptativa elimina los tirones con conexiones irregulares.
+- **Rendimiento:** en calidad alta hay un 44 % menos de llamadas de dibujo, y el escalado automático reduce detalle antes que resolución. Con F8 se ve el panel de rendimiento y con F9 se descarga el informe.
 
 ## Novedades de la 3.16.0 · Combate en equipo
 
@@ -137,7 +148,8 @@ El historial completo está en [juego/CAMBIOS.md](juego/CAMBIOS.md).
 | Golpe Maestro | G | — |
 | Mapa · Inventario · Objeto rápido | TAB · U · X | — |
 | Cámara · Modo foto · Pausa | C/V · O · P | Stick derecho · — · Menú |
-| Saludar (online) | Y | — |
+| Gestos (rueda) · saludo online | Y | — |
+| Panel de rendimiento · informe | F8 · F9 | — |
 | Combo de equipo (online, con la SINCRONÍA llena) | B | LT + RT |
 
 - **Mando:** los botones se cambian en **Pausa → Mando y cooperativo**.
@@ -217,6 +229,8 @@ El servicio `senda-salas` se despliega solo desde la rama `main` con [`render.ya
 Si publicas el juego en otra dirección, cambia `ORIGINS` en Render (**Environment**) o en `render.yaml`.
 
 El servidor no guarda partidas, cuentas ni datos personales: solo reenvía, dentro de cada sala, la posición y el estado de cada jugador.
+
+Desde la 3.17.0 el servidor no devuelve a cada jugador su propia presencia. Además, a los clientes que lo piden en el saludo inicial les reenvía solo los cambios (mensajes `pp`). Los clientes antiguos siguen recibiendo el estado completo.
 
 ## Firma e integridad
 

@@ -2,7 +2,7 @@
 
 Aventura 3D de mundo abierto que se juega en el navegador, inspirada en la vida de una ingeniera: el colegio, la universidad, el código, el trabajo, el liderazgo y el equilibrio, contados como 20 capítulos en un valle de fantasía.
 
-> Versión actual: **3.16.0** · Hecho con JavaScript y Three.js · Funciona en iPad, computadora y con mando.
+> Versión actual: **3.17.0** · Hecho con JavaScript y Three.js · Funciona en iPad, computadora y con mando.
 
 ![El Guardián de la Senda](../docs/img/protagonista.jpg)
 
@@ -18,7 +18,8 @@ Más capturas en calidad Ultra en el [README principal del repositorio](../READM
 - **Mundo abierto** de unos 0,66 km², con montañas, lagos, bosques y ruinas. El terreno es 3D, tiene físicas y un ciclo de día y noche.
 - **20 capítulos** con misiones, santuarios, jefes y cinemáticas.
 - **Cinemáticas interactivas:** pulsaciones a tiempo con cámara lenta, decisiones con consecuencias y escenas en las que caminas mientras hablas.
-- **Combate:** combo de espada, ataque pesado, carga giratoria, escudo, hacha arrojadiza y Golpe Maestro.
+- **Combate:** combo de espada, ataque pesado, carga giratoria, escudo, hacha arrojadiza y Golpe Maestro. Los enemigos reaccionan según el impacto (ligera, pesada, derribo) y los remates tienen planos de cámara variados.
+- **Gestos:** rueda con 14 gestos (2 de equipo) que se ven también en línea.
 - **Animación:** carrera por fases con IK de pies que se ajusta a las pendientes.
 - **Bosque de los Susurros:** haces de luz volumétricos, helechos y menhires con glifos de circuito que se encienden.
 - **Personalización:** 13 skins, armas y mejoras.
@@ -46,7 +47,8 @@ Más capturas en calidad Ultra en el [README principal del repositorio](../READM
 | Golpe Maestro | G | — |
 | Mapa · Inventario · Objeto rápido | TAB · U · X | — |
 | Cámara · Modo foto · Pausa | C/V · O · P | Stick derecho · — · Menú |
-| Saludar (online) | Y | — |
+| Gestos (rueda) · saludo online | Y | — |
+| Panel de rendimiento · informe | F8 · F9 | — |
 
 Puedes cambiar los botones del mando en **Pausa → Mando y cooperativo**.
 
