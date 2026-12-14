@@ -1,3 +1,5 @@
+/* versión de los recursos: cambia en cada publicación para que el navegador pueda guardarlos en caché mucho tiempo */
+const GAME_VER='3.18.0',AVER='?v='+GAME_VER;
 /* =====================================================================
    LA SENDA DEL INGENIERO · REMASTER
    Aventura de acción original: fijado de objetivo, espada, escudo,

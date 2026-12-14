@@ -1,4 +1,6 @@
 'use strict';
+/* versión de los recursos: cambia en cada publicación para que el navegador pueda guardarlos en caché mucho tiempo */
+const GAME_VER='3.18.0',AVER='?v='+GAME_VER;
 /* =====================================================================
    LA SENDA DEL INGENIERO · REMASTER
    Aventura de acción original: fijado de objetivo, espada, escudo,
@@ -1153,6 +1155,16 @@ async function loadGLBJson(url,loader){
   if(bin.length){const o=20+J.length+jp;dv.setUint32(o,bin.length+bp,true);dv.setUint32(o+4,0x004E4942,true);u8.set(bin,o+8)}
   return await loader.parseAsync(buf,url.slice(0,url.lastIndexOf('/')+1));
 }
+/* ---- entornos HDR bajo demanda ---- */
+const HDR_EAGER=['dawn','forest'],HDR_LATER=['night','sunset','interior','warehouse','city'];
+R3.hdrP={};
+function ensureHdr(k){
+  if(!k||!ASSET.hdr[k]||R3.env[k])return Promise.resolve();
+  if(R3.hdrP[k])return R3.hdrP[k];
+  return R3.hdrP[k]=loadRGBE('assets/hdr/'+ASSET.hdr[k]+'.png'+AVER).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;R3.hdr[k]=t;R3.env[k]=PMREM.fromEquirectangular(t).texture}).catch(e=>{console.warn('hdr',k,e);R3.hdrP[k]=null});
+}
+/* tras mostrar el título se traen los demás, de uno en uno y sin prisa */
+function hdrPrefetch(){const k=HDR_LATER.find(k=>!R3.env[k]&&!R3.hdrP[k]);if(!k)return;ensureHdr(k).then(()=>setTimeout(hdrPrefetch,300))}
 async function loadRGBE(url){
   const blob=await (await fetch(url)).blob();
   const bmp=await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
@@ -1177,12 +1189,13 @@ function loadAssets(){
   const srgb=new Set(['grass','ground','rock','wood','brick','floor','dirt','sand','cobble','stars']);
   for(const k in ASSET.tex)jobs.push(new Promise(res=>tl.load('assets/tex/'+ASSET.tex[k],t=>{aplTex(t);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(APL?APL.aniso:8,RN.capabilities.getMaxAnisotropy());if(srgb.has(k))t.colorSpace=THREE.SRGBColorSpace;R3.tex[k]=t;tick();res()},undefined,()=>{tick();res()})));
   for(const k in ASSET.fx)jobs.push(new Promise(res=>tl.load('assets/fx/'+ASSET.fx[k],t=>{t.colorSpace=THREE.SRGBColorSpace;R3.tex[k]=t;tick();res()},undefined,()=>{tick();res()})));
-  for(const k in ASSET.hdr)jobs.push(loadRGBE('assets/hdr/'+ASSET.hdr[k]+'.png').then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;R3.hdr[k]=t;R3.env[k]=PMREM.fromEquirectangular(t).texture}).catch(e=>console.warn('hdr',k,e)).then(()=>tick()));
+  /* solo los 2 entornos HDR del título y del primer mundo bloquean la carga; el resto llega después (hdrPrefetch) o al necesitarlo (ensureHdr) */
+  for(const k of HDR_EAGER)if(ASSET.hdr[k])jobs.push(ensureHdr(k).then(()=>tick()));
   for(const k in ASSET.gltf)jobs.push(loadGLBJson('assets/models/'+ASSET.gltf[k],gl2).then(g=>{R3.gltf[k]=g}).catch(e=>console.error('gltf',k,e)).then(()=>tick()));
   /* al final se compilan todos los efectos y se suben las texturas detrás de la pantalla de carga (que sigue animada);
      se deja pintar un fotograma entre pasos para que la barra avance */
   const nf=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
-  Promise.all(jobs).then(async()=>{try{R3.prog=.88;loadPhase('Compilando efectos y materiales…');await nf();initWorldKit();R3.prog=.92;await nf();prewarm();R3.prog=.96;await nf();warmTitle();R3.prog=1;await nf();R3.ready=true;loadReveal()}catch(e){console.error(e)}});
+  Promise.all(jobs).then(async()=>{try{R3.prog=.88;loadPhase('Compilando efectos y materiales…');await nf();initWorldKit();R3.prog=.92;await nf();prewarm();R3.prog=.96;await nf();warmTitle();R3.prog=1;await nf();R3.ready=true;loadReveal();setTimeout(hdrPrefetch,1500)}catch(e){console.error(e)}});
 }
 /* compila los shaders tal como se van a usar. Con post-proceso la escena se dibuja en un búfer intermedio
    (sin mapeo de tonos): esa variante es distinta de la de pantalla y compilar la otra no evita el tirón */
@@ -1386,7 +1399,7 @@ function resizeRender(){
   const k=W+'x'+H;if(k===LASTSZ)return;LASTSZ=k;COMP.setSize(W,H);if(PASSES.ao)PASSES.ao.setSize(W,H);
 }
 function applySceneEnv(scene,E){
-  const env=R3.env[E.hdr],bg=R3.hdr[E.hdr];
+  const env=R3.env[E.hdr],bg=R3.hdr[E.hdr];if(!env)ensureHdr(E.hdr);   /* si aún no está, se pide; el fotograma que lo detecte lo aplicará */
   scene.environment=env||null;scene.background=bg||new THREE.Color(E.fog);scene.backgroundIntensity=E.bgI;scene.environmentIntensity=E.envI;scene.backgroundBlurriness=E.out==='none'||E.out==='void'?.35:0;
   scene.fog=new THREE.FogExp2(col3(E.fog),E.fd);
   RN.toneMappingExposure=E.exp;
@@ -2073,7 +2086,7 @@ function drawWorld3D(){
   if(!GLOK)return;
   if(!R3.ready){drawLoading2D();return}
   if(R3.pending)buildStatic();
-  if(ENV.k!==(G.L.th||'nature')){setEnv(G.L.th||'nature');applySceneEnv(SCENE,ENV)}else if(SCENE.environment!==R3.env[ENV.hdr])applySceneEnv(SCENE,ENV);
+  if(ENV.k!==(G.L.th||'nature')){setEnv(G.L.th||'nature');applySceneEnv(SCENE,ENV)}else if(R3.env[ENV.hdr]&&SCENE.environment!==R3.env[ENV.hdr])applySceneEnv(SCENE,ENV);
   const dt=frameDt(),p=G.p;
   if(G.L.world)applyTOD();
   let cam=state==='photo'&&G.ph?photoCam():(state==='cine'&&CINE&&CINE.cam)?CINE.cam:gameCam();if(state==='play'&&FIN.on)cam=finCam(cam);

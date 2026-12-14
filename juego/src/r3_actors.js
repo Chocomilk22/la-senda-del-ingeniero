@@ -435,7 +435,7 @@ function drawWorld3D(){
   if(!GLOK)return;
   if(!R3.ready){drawLoading2D();return}
   if(R3.pending)buildStatic();
-  if(ENV.k!==(G.L.th||'nature')){setEnv(G.L.th||'nature');applySceneEnv(SCENE,ENV)}else if(SCENE.environment!==R3.env[ENV.hdr])applySceneEnv(SCENE,ENV);
+  if(ENV.k!==(G.L.th||'nature')){setEnv(G.L.th||'nature');applySceneEnv(SCENE,ENV)}else if(R3.env[ENV.hdr]&&SCENE.environment!==R3.env[ENV.hdr])applySceneEnv(SCENE,ENV);
   const dt=frameDt(),p=G.p;
   if(G.L.world)applyTOD();
   let cam=state==='photo'&&G.ph?photoCam():(state==='cine'&&CINE&&CINE.cam)?CINE.cam:gameCam();if(state==='play'&&FIN.on)cam=finCam(cam);
