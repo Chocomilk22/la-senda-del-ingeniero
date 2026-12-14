@@ -446,6 +446,7 @@ function drawSettings(){
     ['Sensibilidad de cámara',o.cam.toFixed(2)+'x',cyc('cam',.25,.5,2),st('cam',.25,.5,2)],
     ['Efectos visuales (viñeta, partículas)',o.fx?'SÍ':'NO',tg('fx'),tg('fx')],
     ['Sacudida de pantalla',o.shake?'SÍ':'NO',tg('shake'),tg('shake')],
+    ['Desenfoque de movimiento',['NO','SUAVE','FUERTE'][o.mb|0],()=>{o.mb=((o.mb|0)+1)%3;saveSV()},v=>{o.mb=((o.mb|0)+(v||1)+3)%3;saveSV()}],
     ['Calidad gráfica',(o.q||'auto')==='auto'?'AUTOMÁTICA · '+(QN[QL.lvl]||QL.lvl).replace(' (MÁXIMA)',''):QN[o.q],()=>cycQ(1),v=>cycQ(v)],
     ['Escalado de resolución',escName(),()=>esc(1),v=>esc(v)],
     ['Cámara',o.camMode==='clasica'?'CLÁSICA (CENITAL)':'CINEMÁTICA (3ª PERSONA)',cm,cm],
@@ -453,9 +454,9 @@ function drawSettings(){
     ['Avance automático de diálogos',o.autoAv?'SÍ':'NO',tg('autoAv'),tg('autoAv')],
     ['Voces en las escenas',o.voz===false?'NO':'SÍ',vt,vt],
     ['Voz del protagonista',{auto:'AUTOMÁTICA',f:'FEMENINA',m:'MASCULINA'}[SV.vozHeroe||'auto'],()=>vh(1),v=>vh(v)]];
-  R.forEach((r,i)=>uiRow(r[0],r[1],72+i*29,r[2],r[3],26));
+  R.forEach((r,i)=>uiRow(r[0],r[1],68+i*26,r[2],r[3],24));
   uiBtn('VOLVER  [ESC]',250,458,220,30,()=>uiOpen(null),{sz:13});uiBtn('ESTUDIO DE VOCES',490,458,220,30,()=>uiOpen('studio'),{sz:13});
-  const sel=UI.sel===7?'Inteligente: ajusta la resolución interna para mantener la fluidez y la reescala con nitidez.':UI.sel===9?'Táctiles: solo se muestran si no usas teclado ni mando.':null;
+  const rn=R[UI.sel]&&R[UI.sel][0],sel=rn==='Escalado de resolución'?'Inteligente: ajusta la resolución interna para mantener la fluidez y la reescala con nitidez.':rn==='Controles táctiles'?'Táctiles: solo se muestran si no usas teclado ni mando.':rn==='Desenfoque de movimiento'?'Difumina al girar la cámara rápido. Necesita calidad Media o superior.':null;
   txt(sel||(VOX.ready?'Voz: '+(VOX.voices[0].name)+' · iPad: Ajustes › Accesibilidad › Contenido leído › Voces › descarga una voz «Mejorada»':'Usa ↑ ↓ para elegir y ← → para cambiar'),480,504,10,'#9bb','center');
 }
 function drawConfirm(){

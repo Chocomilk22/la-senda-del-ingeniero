@@ -145,7 +145,7 @@ function loadAssets(){
 /* compila los shaders tal como se van a usar. Con post-proceso la escena se dibuja en un búfer intermedio
    (sin mapeo de tonos): esa variante es distinta de la de pantalla y compilar la otra no evita el tirón */
 /* la oclusión lee la profundidad del búfer donde se acaba de dibujar la escena (el de lectura al empezar) */
-function compRender(){const ao=PASSES.ao;if(ao&&ao._renderGBuffer===false){const d=COMP.readBuffer.depthTexture;if(d){ao.gtaoMaterial.uniforms.tDepth.value=d;ao.pdMaterial.uniforms.tDepth.value=d;ao.depthRenderMaterial.uniforms.tDepth.value=d}}COMP.render()}
+function compRender(){mbPre();const ao=PASSES.ao;if(ao&&ao._renderGBuffer===false){const d=COMP.readBuffer.depthTexture;if(d){ao.gtaoMaterial.uniforms.tDepth.value=d;ao.pdMaterial.uniforms.tDepth.value=d;ao.depthRenderMaterial.uniforms.tDepth.value=d}}COMP.render()}
 function rnCompile(scene,cam){const rt=RN.getRenderTarget();try{RN.setRenderTarget(QL.post&&COMP?COMP.renderTarget1:null);RN.compile(scene,cam)}catch(e){console.warn('compile',e)}finally{RN.setRenderTarget(rt)}}
 /* sube a la GPU las texturas de una escena antes de su primer fotograma */
 function rnUpload(scene){const seen=R3.upl||(R3.upl=new WeakSet());scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
