@@ -263,7 +263,7 @@ function playStepO(tr,s,t,sp){
   if(calm?(pos%2===1):(pos!==0)){const ar=[0,2,4,7,4,2,7,4][(pos+bar*3)%8];oTone(mtof(note(sh+ar)+(calm?12:0)),t,sp*.8,INS.harp,calm?.07:.04)}
   if(epic&&(pos===3||pos===4||pos===6)){tone(72,t,.28,'sine',.24,A.mus,40);nz(t,.1,.1,A.mus,300,120)}
   if(!calm&&!epic&&pos===4){tone(96,t,.3,'sine',.14,A.mus,52)}
-  if(calm)avCombatLayer(tr,pos,bar,t,sp,note,sh);
+  if(calm)avCombatLayer(tr,pos,bar,t,sp,note,sh);else chapCombatLayer(tr,pos,bar,t,sp,note,sh,false);
 }
 function worldTrack(){return isNight()?TRK.night:TRK.world}
 function audioFx(){

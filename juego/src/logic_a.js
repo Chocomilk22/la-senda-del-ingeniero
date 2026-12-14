@@ -203,6 +203,7 @@ function playStep(tr,s,t,sp){
   if(pos===0||pos===4)tone(120,t,0.12,'sine',0.3,A.mus,40);
   if(pos===2||pos===6)nz(t,0.09,0.25,A.mus,1800);
   if(tr.hat&&(pos&1))nz(t,0.03,0.1,A.mus,7000);
+  if(tr.hat)chapCombatLayer(tr,pos,bar,t,sp,note,sh,true);
 }
 
 /* ============================ DATOS DE NIVELES ============================ */
@@ -917,6 +918,7 @@ function camFollow(dt){
   if(G.camBlend>0)G.camBlend=Math.max(0,G.camBlend-dt*1.6);
 }
 function play(dt){
+  combatKTick(dt);
   if(G.p){const p=G.p;for(let i=0;i<4;i++)if(pr('Digit'+(i+1)))p.bufW=WPK[i];if(pr('KeyI'))p.bufI=.25;if(pr('KeyT'))p.bufT=.25;
     /* golpe y esquiva pulsados durante otro golpe o una pausa de impacto no se pierden: quedan en espera un instante */
     if(pr('KeyJ','Space')&&!p.shield)p.bufJ=.2;if(pr('KeyL','ShiftLeft','ShiftRight'))p.bufL=.15}

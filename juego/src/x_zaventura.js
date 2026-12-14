@@ -130,9 +130,14 @@ function avWorldTick(dt){
     if(night&&!n.atHome){let b=null,bd=24;for(const H of G.houses||[]){const dx=H.x+1.5,dy=H.y+3.4,dd=Math.hypot(dx-n.dayX/T,dy-n.dayY/T);if(dd<bd){bd=dd;b=[dx,dy]}}
       n.atHome=true;if(b){n.hx=b[0]*T;n.hy=b[1]*T;n.tx=n.hx;n.ty=n.hy}}
     else if(!night&&n.atHome){n.atHome=false;n.hx=n.dayX;n.hy=n.dayY;n.tx=n.hx;n.ty=n.hy}}
-  /* intensidad de combate para la música */
-  let c=0;for(const e of G.enemies)if(!e.dead&&hyp(e.x-p.x,e.y-p.y)<9*T)c++;
-  G.combatK=(G.combatK||0)+(clamp(c/3,0,1)-(G.combatK||0))*Math.min(1,dt*(c?1.2:.35));
+}
+/* intensidad de combate para la música (Valle y capítulos): tres enemigos cerca = máxima; un jefe en pelea la sube
+   a 0,75 y más cuanto más herido está. Sube en un segundo y baja en unos cuatro. */
+function combatKTick(dt){
+  const p=G&&G.p;if(!p)return;
+  let c=0,bs=0;for(const e of G.enemies||[]){if(e.dead)continue;const d=hyp(e.x-p.x,e.y-p.y);if(d<9*T)c++;if((e.type==='boss'||e.type==='imp')&&d<16*T)bs=Math.max(bs,.75+.25*(1-clamp(e.hp/Math.max(1,e.max||1),0,1)))}
+  const tgK=Math.max(clamp(c/3,0,1),bs);
+  G.combatK=(G.combatK||0)+(tgK-(G.combatK||0))*Math.min(1,dt*(tgK>(G.combatK||0)?1.2:.35));
 }
 function shrReward(s){
   const st=shrState(s.id),rt=rtOf(s),p=G.p;st.done=1;try{physGate()}catch(e){}rt.st='done';earn(300);sfx('clear');G.shk=6;ring(s.x*T,s.y*T,90,s.c);ring(s.x*T,s.y*T,60,'#fff');
@@ -255,6 +260,20 @@ function avCombatLayer(tr,pos,bar,t,sp,note,sh){
   if(pos===0||pos===3||pos===4||pos===6){tone(pos===0?64:78,t,.32,'sine',.3*k,A.mus,38);nz(t,.12,.12*k,A.mus,260,110)}
   oTone(mtof(note(sh+(pos%2?2:0))-12),t,sp*.5,INS.str,.05*k);
   if(pos===7&&bar%2===1)oTone(mtof(note(sh+4)),t,sp*1.8,INS.horn,.09*k);
+}
+
+/* ---------------- música: capa de combate en los capítulos ----------------
+   Según la intensidad: bombo en cada pulso (y contratiempo al final del compás), caja, charles, bajo que salta de octava
+   y cuerdas en staccato. Con la intensidad a cero la música queda como estaba. */
+function chapCombatLayer(tr,pos,bar,t,sp,note,sh,chip){
+  const k=G&&G.L&&!G.L.world?(G.combatK||0):0;if(k<.05)return;
+  const epic=tr.lead==='sawtooth';
+  if(pos%2===0||(k>.6&&pos===7))tone(pos===0?62:70,t,.2,'sine',(epic?.12:.24)*k,A.mus,40);
+  if(pos===2||pos===6)nz(t,.08,.14*k,A.mus,1700,700);
+  if(k>.3&&(pos&1))nz(t,.025,.05*k,A.mus,8000);
+  const bass=mtof(note(sh)-24+(pos%2?12:0));
+  if(chip)tone(bass,t,sp*.45,'square',.05*k,A.mus);else oTone(bass,t,sp*.45,INS.cello,.08*k);
+  if(k>.5&&!chip)oTone(mtof(note(sh+[0,2,4,2][pos&3])),t,sp*.35,INS.str,.03*k);
 }
 
 /* ---------------- HUD, mapa e inventario ---------------- */
