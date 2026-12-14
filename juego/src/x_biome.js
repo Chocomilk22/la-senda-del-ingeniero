@@ -116,6 +116,7 @@ function mkBird(){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color
 function biomeSync(dt,cam){
   const world=!!(G.L&&G.L.world),D=R3.dress;
   const LF=R3.life||(R3.life={bf:[],birds:[],rain:null});
+  WETU.uWet.value=world?G.wet||0:0;WETU.uRainR.value=world?G.rain||0:0;
   if(!world){bosqOff();for(const b of LF.bf)b.g.visible=false;for(const b of LF.birds)b.g.visible=false;if(LF.rain)LF.rain.visible=false;return}
   const I=todInfo(),day=1-I.nk,p=G.p,px=p.x/T,pz=p.y/T;
   if(D){for(const m of D.mills)m.rot.rotation.z-=dt*m.sp*(1+(G.rain||0));
@@ -151,6 +152,8 @@ function biomeTick(dt){
   if(G.wxT==null){G.wxT=90+Math.random()*120;G.wxR=0;G.rain=0}
   G.wxT-=dt;if(G.wxT<=0){G.wxR=G.wxR?0:1;G.wxT=G.wxR?60+Math.random()*60:180+Math.random()*200;if(G.wxR){msg('Empieza a llover sobre el Valle…',3);sfx('slow')}else msg('La lluvia se despeja',2.6)}
   G.rain+=((G.wxR||0)-G.rain)*Math.min(1,dt*.25);
+  /* el suelo se empapa en unos segundos y tarda casi un minuto en secarse */
+  {const tg=G.rain||0,w=G.wet||0;G.wet=w+(tg-w)*Math.min(1,dt*(tg>w?.45:.045))}
   rainAudio();
   /* aldeanos con rutina: pasean cerca de su sitio y se detienen a mirarte */
   for(const n of G.npcs||[]){if(!n.r)n.r=5;if(n.hx==null){n.hx=n.x;n.hy=n.y;n.wt=1+Math.random()*3}

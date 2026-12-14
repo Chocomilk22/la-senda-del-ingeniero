@@ -1442,7 +1442,14 @@ function proj(x,y,z){if(!CAM)return null;TV.set(x,y+gH(x,z),z).project(CAM);if(T
 const GLSL_NOISE=`float r3h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float r3n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(r3h(i),r3h(i+vec2(1,0)),f.x),mix(r3h(i+vec2(0,1)),r3h(i+vec2(1,1)),f.x),f.y);}
 float r3f(vec2 p){return r3n(p)*.5+r3n(p*2.03+3.1)*.28+r3n(p*4.3+7.7)*.14+r3n(p*8.9+1.3)*.08;}`;
-const FLOORU={uPond:{value:[new V3(-99,-99,0),new V3(-99,-99,0)]},uTime:WINDU.uTime};
+/* suelo mojado por la lluvia (solo el Valle): uWet = cuánto se ha empapado (tarda en secarse), uRainR = lluvia ahora (ondas en los charcos) */
+const WETU={uWet:{value:0},uRainR:{value:0}};
+/* charcos y suelo mojado, común al suelo de los niveles y al terreno: oscurece, da brillo y alisa el relieve en los charcos,
+   con ondas de gotas mientras llueve. Solo trabaja si hay humedad (rama uniforme, sin coste con el suelo seco). */
+const GLSL_WET=`vec2 wetRip(vec2 p,float t){vec2 id=floor(p),f=fract(p);float h=r3h(id);vec2 c=vec2(r3h(id+1.7),r3h(id+5.3))*.5+.25;
+  float ph=fract(t*.8+h),R=ph*.2,w=1.-ph;vec2 d=f-c;float r=length(d),x=(r-R)*30.,s=-2.*x*30.*exp(-x*x)*w;return r>1e-4?d/r*s*.01:vec2(0.);}
+float wetPud(vec2 xz,float wet){return smoothstep(.57,.67,r3f(xz*.21+1.7))*smoothstep(.3,.8,wet);}`;
+const FLOORU={uPond:{value:[new V3(-99,-99,0),new V3(-99,-99,0)]},uTime:WINDU.uTime,uWet:WETU.uWet,uRainR:WETU.uRainR};
 /* suelo con mezcla de texturas en espacio de mundo, estanques con cáusticas y efectos por estilo */
 function floorMat(kind,opts){
   const T2=R3.tex,o=opts||{};let m;
@@ -1460,19 +1467,25 @@ function floorMat(kind,opts){
   m.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,FLOORU);sh.uniforms.uSecond={value:second};sh.uniforms.uCaus={value:T2.caustic};sh.uniforms.uAcc={value:acc};
     sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='varying vec3 vWp;uniform vec3 uPond[2];uniform float uTime;uniform sampler2D uSecond,uCaus;uniform vec3 uAcc;\n'+GLSL_NOISE+'\n'+sh.fragmentShader
+    sh.fragmentShader='varying vec3 vWp;uniform vec3 uPond[2];uniform float uTime,uWet,uRainR;uniform sampler2D uSecond,uCaus;uniform vec3 uAcc;\n'+GLSL_NOISE+'\n'+GLSL_WET+'\n'+sh.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
 ${mix2>0?`{float k=smoothstep(.56,.76,r3f(vWp.xz*.16+5.3))*${mix2.toFixed(2)};vec3 s2=texture2D(uSecond,vWp.xz*.33).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,s2*${kind==='grass'?'.9':'1.1'},k);}
 diffuseColor.rgb*=.86+.28*r3f(vWp.xz*.5);`:''}
 float pondK=0.;for(int i=0;i<2;i++){float pd=length(vWp.xz-uPond[i].xy)-uPond[i].z;float wt=1.-smoothstep(-.1,.45,pd);diffuseColor.rgb*=1.-wt*.45;float iw=1.-smoothstep(-.2,0.,pd);pondK=max(pondK,iw*clamp(-pd/max(uPond[i].z,.1)*1.5+.4,0.,1.));}
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.07,.06),pondK*.85);`)
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.07,.06),pondK*.85);
+float wetK=0.,pud=0.;if(uWet>.001){wetK=uWet*(1.-pondK);pud=wetK*wetPud(vWp.xz,uWet);diffuseColor.rgb*=1.-.33*wetK;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5,pud);}`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+if(wetK>0.){roughnessFactor=mix(roughnessFactor,.3,wetK*.85);roughnessFactor=mix(roughnessFactor,.04,pud);}`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+if(pud>.01){vec2 g=vec2(0.);if(uRainR>.01)g=(wetRip(vWp.xz*2.2,uTime)+wetRip(vWp.xz*2.9+11.,uTime*1.13+.5))*uRainR;
+  vec3 nV=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz);normal=normalize(mix(normal,nV,pud*.92));}`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 if(pondK>0.){float c1=texture2D(uCaus,vWp.xz*.35+vec2(uTime*.03,uTime*.02)).r,c2=texture2D(uCaus,vWp.xz*.27-vec2(uTime*.025,-uTime*.018)).r;totalEmissiveRadiance+=vec3(.5,.9,1.)*pow(min(c1,c2),1.5)*pondK*1.4;}
 ${kind==='tech'?`{vec2 g=abs(fract(vWp.xz)-.5);float ln=smoothstep(.475,.495,max(g.x,g.y));float pl=.5+.5*sin(uTime*2.+floor(vWp.x)*1.7+floor(vWp.z)*.9);float fl=smoothstep(.92,1.,fract(vWp.x*.125+vWp.z*.0625-uTime*.3));totalEmissiveRadiance+=uAcc*ln*(.25+pl*.5+fl*2.);}`:''}
 ${kind==='obsidian'?`{float c=abs(r3n(vWp.xz*1.3)-.5)+abs(r3n(vWp.xz*2.9+4.)-.5)*.5;float cr=(1.-smoothstep(0.,.022,c))*smoothstep(.3,.55,r3f(vWp.xz*.5));totalEmissiveRadiance+=uAcc*cr*(1.2+.6*sin(uTime*2.+vWp.x*.7));}`:''}
 ${kind==='marble'?`{float w=r3f(vWp.xz*.45);float vn=(1.-smoothstep(0.,.02,abs(sin(vWp.x*.55+vWp.z*.32+w*5.))))*smoothstep(.35,.6,r3f(vWp.xz*.3+4.));diffuseColor.rgb=mix(diffuseColor.rgb,uAcc*.9,vn*.7);}`:''}`);
   };
-  m.customProgramCacheKey=()=>'floor_'+kind;
+  m.customProgramCacheKey=()=>'floor2_'+kind;
   return m;
 }
 function precompile(){warmScene()}
@@ -2426,6 +2439,7 @@ function mkBird(){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color
 function biomeSync(dt,cam){
   const world=!!(G.L&&G.L.world),D=R3.dress;
   const LF=R3.life||(R3.life={bf:[],birds:[],rain:null});
+  WETU.uWet.value=world?G.wet||0:0;WETU.uRainR.value=world?G.rain||0:0;
   if(!world){bosqOff();for(const b of LF.bf)b.g.visible=false;for(const b of LF.birds)b.g.visible=false;if(LF.rain)LF.rain.visible=false;return}
   const I=todInfo(),day=1-I.nk,p=G.p,px=p.x/T,pz=p.y/T;
   if(D){for(const m of D.mills)m.rot.rotation.z-=dt*m.sp*(1+(G.rain||0));
@@ -2461,6 +2475,8 @@ function biomeTick(dt){
   if(G.wxT==null){G.wxT=90+Math.random()*120;G.wxR=0;G.rain=0}
   G.wxT-=dt;if(G.wxT<=0){G.wxR=G.wxR?0:1;G.wxT=G.wxR?60+Math.random()*60:180+Math.random()*200;if(G.wxR){msg('Empieza a llover sobre el Valle…',3);sfx('slow')}else msg('La lluvia se despeja',2.6)}
   G.rain+=((G.wxR||0)-G.rain)*Math.min(1,dt*.25);
+  /* el suelo se empapa en unos segundos y tarda casi un minuto en secarse */
+  {const tg=G.rain||0,w=G.wet||0;G.wet=w+(tg-w)*Math.min(1,dt*(tg>w?.45:.045))}
   rainAudio();
   /* aldeanos con rutina: pasean cerca de su sitio y se detienen a mirarte */
   for(const n of G.npcs||[]){if(!n.r)n.r=5;if(n.hx==null){n.hx=n.x;n.hy=n.y;n.wt=1+Math.random()*3}
@@ -7721,9 +7737,9 @@ function terMat(){
   const T2=R3.tex,m=new THREE.MeshStandardMaterial({roughness:.93,normalMap:T2.grass_n||null,normalScale:new THREE.Vector2(.7,.7)});
   if(m.normalMap){m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(WWD/3.2*4,WHD/3.2*4);m.normalMap.needsUpdate=true}
   m.onBeforeCompile=sh=>{
-    Object.assign(sh.uniforms,{tG:{value:T2.grass},tR:{value:T2.rock||T2.ground},tD:{value:T2.dirt||T2.ground},tS:{value:T2.sand||T2.ground}});
+    Object.assign(sh.uniforms,{tG:{value:T2.grass},tR:{value:T2.rock||T2.ground},tD:{value:T2.dirt||T2.ground},tS:{value:T2.sand||T2.ground},uWet:WETU.uWet,uRainR:WETU.uRainR,uTime:WINDU.uTime});
     sh.vertexShader='attribute vec4 splat;attribute vec3 tint;varying vec4 vSp;varying vec3 vTi;varying vec3 vWp2;varying vec3 vWn2;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWp2=(modelMatrix*vec4(transformed,1.)).xyz;vWn2=normalize(mat3(modelMatrix)*objectNormal);vSp=splat;vTi=tint;');
-    sh.fragmentShader='uniform sampler2D tG,tR,tD,tS;varying vec4 vSp;varying vec3 vTi;varying vec3 vWp2;varying vec3 vWn2;\n'+GLSL_NOISE+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+    sh.fragmentShader='uniform sampler2D tG,tR,tD,tS;uniform float uWet,uRainR,uTime;varying vec4 vSp;varying vec3 vTi;varying vec3 vWp2;varying vec3 vWn2;\n'+GLSL_NOISE+'\n'+GLSL_WET+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
 ${APL?`
   vec2 u=vWp2.xz;float n=r3f(u*.9);
   vec3 g=texture2D(tG,u*.3).rgb*vTi;g*=.84+.32*n;
@@ -7744,9 +7760,20 @@ ${APL?`
   c=mix(c,s*vec3(.95,.9,.8),clamp(vSp.w+(n-.5)*.25,0.,1.));
   c=mix(c,r,smoothstep(.25,.75,vSp.x+(n-.5)*.35));
   c=mix(c,vec3(.9,.93,.98)*(.88+.12*r.r),smoothstep(.3,.7,vSp.z+(n-.5)*.3));
-  diffuseColor.rgb=c;`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.55,vSp.z*.8);');
+  /* mojado: la hierba se oscurece y brilla poco; tierra, arena y roca brillan más; los charcos solo en tierra o arena llanas */
+  float wetK=0.,pud=0.,wetR=.6;
+  if(uWet>.001){float bare=clamp(max(vSp.y,vSp.w)*1.5,0.,1.),rk=smoothstep(.25,.75,vSp.x);
+    wetK=uWet*(1.-smoothstep(.3,.7,vSp.z));wetR=mix(.62,.3,max(bare,rk));
+    pud=wetK*smoothstep(.9,.97,normalize(vWn2).y)*smoothstep(.35,.75,max(vSp.y,vSp.w))*wetPud(u,uWet);
+    c*=1.-wetK*mix(mix(.3,.42,bare),.2,rk);c=mix(c,c*.5,pud);}
+  diffuseColor.rgb=c;`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+roughnessFactor=mix(roughnessFactor,.55,vSp.z*.8);
+if(wetK>0.){roughnessFactor=mix(roughnessFactor,wetR,wetK*.85);roughnessFactor=mix(roughnessFactor,.04,pud);}`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+if(pud>.01){vec2 g=vec2(0.);if(uRainR>.01)g=(wetRip(vWp2.xz*2.2,uTime)+wetRip(vWp2.xz*2.9+11.,uTime*1.13+.5))*uRainR;
+  vec3 nV=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz);normal=normalize(mix(normal,nV,pud*.92));}`);
   };
-  m.customProgramCacheKey=()=>'terrain1';m.userData.lv=1;return m;
+  m.customProgramCacheKey=()=>'terrain2';m.userData.lv=1;return m;
 }
 function terSplat(geo){
   const pa=geo.attributes.position,n=pa.count,sp=new Float32Array(n*4),ti=new Float32Array(n*3),W=G.wd,c=new THREE.Color(),t2=new THREE.Color();

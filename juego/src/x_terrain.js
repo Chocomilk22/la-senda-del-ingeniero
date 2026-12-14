@@ -81,9 +81,9 @@ function terMat(){
   const T2=R3.tex,m=new THREE.MeshStandardMaterial({roughness:.93,normalMap:T2.grass_n||null,normalScale:new THREE.Vector2(.7,.7)});
   if(m.normalMap){m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(WWD/3.2*4,WHD/3.2*4);m.normalMap.needsUpdate=true}
   m.onBeforeCompile=sh=>{
-    Object.assign(sh.uniforms,{tG:{value:T2.grass},tR:{value:T2.rock||T2.ground},tD:{value:T2.dirt||T2.ground},tS:{value:T2.sand||T2.ground}});
+    Object.assign(sh.uniforms,{tG:{value:T2.grass},tR:{value:T2.rock||T2.ground},tD:{value:T2.dirt||T2.ground},tS:{value:T2.sand||T2.ground},uWet:WETU.uWet,uRainR:WETU.uRainR,uTime:WINDU.uTime});
     sh.vertexShader='attribute vec4 splat;attribute vec3 tint;varying vec4 vSp;varying vec3 vTi;varying vec3 vWp2;varying vec3 vWn2;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWp2=(modelMatrix*vec4(transformed,1.)).xyz;vWn2=normalize(mat3(modelMatrix)*objectNormal);vSp=splat;vTi=tint;');
-    sh.fragmentShader='uniform sampler2D tG,tR,tD,tS;varying vec4 vSp;varying vec3 vTi;varying vec3 vWp2;varying vec3 vWn2;\n'+GLSL_NOISE+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+    sh.fragmentShader='uniform sampler2D tG,tR,tD,tS;uniform float uWet,uRainR,uTime;varying vec4 vSp;varying vec3 vTi;varying vec3 vWp2;varying vec3 vWn2;\n'+GLSL_NOISE+'\n'+GLSL_WET+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
 ${APL?`
   vec2 u=vWp2.xz;float n=r3f(u*.9);
   vec3 g=texture2D(tG,u*.3).rgb*vTi;g*=.84+.32*n;
@@ -104,9 +104,20 @@ ${APL?`
   c=mix(c,s*vec3(.95,.9,.8),clamp(vSp.w+(n-.5)*.25,0.,1.));
   c=mix(c,r,smoothstep(.25,.75,vSp.x+(n-.5)*.35));
   c=mix(c,vec3(.9,.93,.98)*(.88+.12*r.r),smoothstep(.3,.7,vSp.z+(n-.5)*.3));
-  diffuseColor.rgb=c;`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.55,vSp.z*.8);');
+  /* mojado: la hierba se oscurece y brilla poco; tierra, arena y roca brillan más; los charcos solo en tierra o arena llanas */
+  float wetK=0.,pud=0.,wetR=.6;
+  if(uWet>.001){float bare=clamp(max(vSp.y,vSp.w)*1.5,0.,1.),rk=smoothstep(.25,.75,vSp.x);
+    wetK=uWet*(1.-smoothstep(.3,.7,vSp.z));wetR=mix(.62,.3,max(bare,rk));
+    pud=wetK*smoothstep(.9,.97,normalize(vWn2).y)*smoothstep(.35,.75,max(vSp.y,vSp.w))*wetPud(u,uWet);
+    c*=1.-wetK*mix(mix(.3,.42,bare),.2,rk);c=mix(c,c*.5,pud);}
+  diffuseColor.rgb=c;`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+roughnessFactor=mix(roughnessFactor,.55,vSp.z*.8);
+if(wetK>0.){roughnessFactor=mix(roughnessFactor,wetR,wetK*.85);roughnessFactor=mix(roughnessFactor,.04,pud);}`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+if(pud>.01){vec2 g=vec2(0.);if(uRainR>.01)g=(wetRip(vWp2.xz*2.2,uTime)+wetRip(vWp2.xz*2.9+11.,uTime*1.13+.5))*uRainR;
+  vec3 nV=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz);normal=normalize(mix(normal,nV,pud*.92));}`);
   };
-  m.customProgramCacheKey=()=>'terrain1';m.userData.lv=1;return m;
+  m.customProgramCacheKey=()=>'terrain2';m.userData.lv=1;return m;
 }
 function terSplat(geo){
   const pa=geo.attributes.position,n=pa.count,sp=new Float32Array(n*4),ti=new Float32Array(n*3),W=G.wd,c=new THREE.Color(),t2=new THREE.Color();
