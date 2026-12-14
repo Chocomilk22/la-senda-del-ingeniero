@@ -109,6 +109,22 @@ function nz(t,d,v,dest,f1,f2){
   s.connect(f);f.connect(g);g.connect(dest);s.start(t,Math.random()*0.4);s.stop(t+d+0.02);
 }
 function jingle(arr,st,d,type){const t=A.ctx.currentTime;arr.forEach((f,i)=>tone(f,t+i*st,st*1.5,type||'square',0.13,d))}
+/* sonido situado: suena a la izquierda o a la derecha según dónde esté la fuente respecto a la cámara,
+   y más bajo cuanto más lejos del jugador (entero hasta 6 m; desde 36 m se queda en el 12 %; desde 60 m no suena) */
+function sfxPos(x,y){
+  if(typeof CAM==='undefined'||!CAM||!G||!G.p)return null;
+  const e=CAM.matrixWorld.elements,rl=Math.hypot(e[0],e[2])||1,wx=x/T,wz=y/T,vx=wx-CAM.position.x,vz=wz-CAM.position.z,vl=Math.hypot(vx,vz)||1;
+  const d=Math.hypot(wx-G.p.x/T,wz-G.p.y/T);
+  return{pan:clamp((vx*e[0]+vz*e[2])/(rl*vl),-1,1)*.85,g:clamp(1-(d-6)/30,.12,1),d};
+}
+function sfxAt(n,x,y){
+  if(!A.ctx||!A.on||A.ctx.state!=='running')return;
+  const P=sfxPos(x,y);if(!P||!A.ctx.createStereoPanner){sfx(n);return}
+  if(P.d>60)return;
+  const c=A.ctx,base=A.sfx,g=c.createGain(),pn=c.createStereoPanner();g.gain.value=P.g;pn.pan.value=P.pan;g.connect(pn);pn.connect(base);
+  A.sfx=g;try{sfx(n)}finally{A.sfx=base}
+  setTimeout(()=>{try{g.disconnect();pn.disconnect()}catch(e){}},2500);
+}
 function sfx(n){
   if(!A.ctx||!A.on||A.ctx.state!=='running')return;
   const c=A.ctx,t=c.currentTime,d=A.sfx;
@@ -487,11 +503,11 @@ function hurtEnemy(e,d,a,kb,pierce,stm){
   if(!CO.net){const p=G.p;G.streak++;G.streakT=3;p.en=Math.min(100,p.en+2);furyAdd(4);if(G.streak>=30)ach('racha')}
   for(let i=0;i<6;i++)part(e.x,e.y,'#fff',60);
   fl(e.x,e.y-e.r-4,'-'+(d%1?d.toFixed(1):d),'#fff');
-  sfx('hit');G.hitstop=0.05;G.shk=Math.max(G.shk,3);
+  sfxAt('hit',e.x,e.y);G.hitstop=0.05;G.shk=Math.max(G.shk,3);
   if(e.hp<=0)killEnemy(e);
 }
 function killEnemy(e){
-  e.dead=true;coKilled(e);plusKill(e);avDrop(e);const v=addScore(e.val);fl(e.x,e.y-10,'+'+v,'#ffd84a');sfx('kill');if(G.L.world)questKill(e);
+  e.dead=true;coKilled(e);plusKill(e);avDrop(e);const v=addScore(e.val);fl(e.x,e.y-10,'+'+v,'#ffd84a');sfxAt('kill',e.x,e.y);if(G.L.world)questKill(e);
   const col=e.type==='ev'?'#38e8ff':e.type==='ta'?'#ffd84a':e.type==='es'?'#ff3b5c':e.type==='dd'?'#b9a8e8':'#b58cff';
   const boss=e.type==='boss'||e.type==='imp';
   G.corpses.push({x:e.x,y:e.y,t:0,c:col,r:Math.max(.35,e.r/T*1.5)});
@@ -682,13 +698,13 @@ function bossAI(e,edt,d,ux,uy){
     if(e.cd<=0){
       const o=['ring','aim'];if(ph<0.75)o.push('spiral','summon');if(ph<0.4)o.push('dash','ring');if(ph<0.3)o.push('cross','doubt','cross');
       const a=o[Math.floor(Math.random()*o.length)];
-      if(a==='ring'){const n=12+Math.floor((1-ph)*8),s=Math.random()*6;for(let i=0;i<n;i++)shoot('e',e.x,e.y,s+i*2*PI/n,62,1,'miedo','#b58cff',4,5);e.cd=2.6;sfx('bolt')}
-      else if(a==='aim'){const b=Math.atan2(uy,ux);for(let k=-2;k<=2;k++)shoot('e',e.x,e.y,b+k*0.22,92,1,'miedo','#ff7ac8',4,4);e.cd=2.2;sfx('bolt')}
+      if(a==='ring'){const n=12+Math.floor((1-ph)*8),s=Math.random()*6;for(let i=0;i<n;i++)shoot('e',e.x,e.y,s+i*2*PI/n,62,1,'miedo','#b58cff',4,5);e.cd=2.6;sfxAt('bolt',e.x,e.y)}
+      else if(a==='aim'){const b=Math.atan2(uy,ux);for(let k=-2;k<=2;k++)shoot('e',e.x,e.y,b+k*0.22,92,1,'miedo','#ff7ac8',4,4);e.cd=2.2;sfxAt('bolt',e.x,e.y)}
       else if(a==='spiral'){e.mode='s';e.t2=1.6;e.sa=0;e.fcd=0}
-      else if(a==='summon'){let n=0;for(const o2 of G.enemies)if(o2.type==='ev'&&!o2.dead)n++;if(n<4){for(let i=0;i<2;i++){G.enemies.push(mk('ev',e.x+rnd(-30,30),e.y+rnd(-30,30)))}sfx('spawn');ring(e.x,e.y,40,'#b58cff')}e.cd=3.5}
-      else if(a==='dash'){e.mode='t';e.t2=0.6;sfx('roar')}
-      else if(a==='cross'){e.mode='x';e.t2=2.2;e.sa=Math.random()*6;e.fcd=0;sfx('roar');G.shk=5}
-      else if(a==='doubt'){let n=0;for(const o2 of G.enemies)if(o2.type==='dd'&&!o2.dead)n++;if(n<2){G.enemies.push(mk('dd',e.x+rnd(-40,40),e.y+rnd(-40,40)));sfx('spawn');ring(e.x,e.y,50,'#b9a8e8')}e.cd=2.6}
+      else if(a==='summon'){let n=0;for(const o2 of G.enemies)if(o2.type==='ev'&&!o2.dead)n++;if(n<4){for(let i=0;i<2;i++){G.enemies.push(mk('ev',e.x+rnd(-30,30),e.y+rnd(-30,30)))}sfxAt('spawn',e.x,e.y);ring(e.x,e.y,40,'#b58cff')}e.cd=3.5}
+      else if(a==='dash'){e.mode='t';e.t2=0.6;sfxAt('roar',e.x,e.y)}
+      else if(a==='cross'){e.mode='x';e.t2=2.2;e.sa=Math.random()*6;e.fcd=0;sfxAt('roar',e.x,e.y);G.shk=5}
+      else if(a==='doubt'){let n=0;for(const o2 of G.enemies)if(o2.type==='dd'&&!o2.dead)n++;if(n<2){G.enemies.push(mk('dd',e.x+rnd(-40,40),e.y+rnd(-40,40)));sfxAt('spawn',e.x,e.y);ring(e.x,e.y,50,'#b9a8e8')}e.cd=2.6}
     }
   }else if(e.mode==='t'){e.t2-=edt;if(e.t2<=0){e.mode='d';e.t2=0.6;e.dx=ux;e.dy=uy;sfx('dash')}}
   else if(e.mode==='d'){e.t2-=edt;mvFree(e,e.dx*210*edt,e.dy*210*edt);if(e.t2<=0){e.mode='a';e.cd=1.5}}
@@ -710,11 +726,11 @@ function dudaAI(e,edt,d,ux,uy){
     if(e.cd<=0){e.st='v';e.t2=.4;sfx('vanish');for(let i=0;i<8;i++)part(e.x,e.y,'#b9a8e8',60)}
   }else if(e.st==='v'){
     if(e.t2<=0){const p=G.p;for(let k=0;k<40;k++){const f=G.free[Math.floor(Math.random()*G.free.length)],x=(f[0]+.5)*T,y=(f[1]+.5)*T,q=hyp(x-p.x,y-p.y);if(q>60&&q<125){e.x=x;e.y=y;break}}
-      e.st='r';e.t2=.35;ring(e.x,e.y,20,'#b9a8e8');sfx('spawn')}
+      e.st='r';e.t2=.35;ring(e.x,e.y,20,'#b9a8e8');sfxAt('spawn',e.x,e.y)}
   }else if(e.st==='r'){if(e.t2<=0){e.st='c';e.t2=.6}}
   else if(e.st==='c'){
     if(e.t2<=0){const n=IM.orbs||((G.L.diff||0)>.8?2:1),b=Math.atan2(uy,ux);for(let k=0;k<n;k++){shoot('e',e.x,e.y,b+(k-(n-1)/2)*.6,58,1,'duda','#c8b0ff',4,4.2);G.projs[G.projs.length-1].home=1.5}
-      sfx('bolt');e.st='a';e.cd=rnd(2.2,3.4)}
+      sfxAt('bolt',e.x,e.y);e.st='a';e.cd=rnd(2.2,3.4)}
   }
 }
 /* EL IMPOSTOR: te imita, bloquea de frente y castiga con combos */
@@ -732,7 +748,7 @@ function impAI(e,edt,d,ux,uy){
     if(e.sw<=0&&e.t2<=0&&d<36){if(e.cmb>=3){e.st='rec';e.t2=1.3/fast;return}e.cmb++;e.combo=e.cmb;e.sw=.26;e.swDir=pa;e.swHit=false;e.t2=.36/fast;sfx('slash')}
     if(e.sw>0&&!e.swHit&&e.sw<=.17){e.swHit=true;if(d<32&&Math.abs(angD(pa,e.swDir))<1.3)hurtPlayer(e.cmb===3?3:2,e.x,e.y,'impostor',e)}
     if(e.t2<-2.2){e.st='rec';e.t2=1}
-  }else if(e.st==='ts'){e.face=pa;if(e.t2<=0){const n=ph<.5?3:1;for(let k=0;k<n;k++)shoot('e',e.x,e.y,pa+(k-(n-1)/2)*.28,135,2,'impostor','#b58cff',4.5,3);sfx('bolt');e.st='stalk';e.cd=rnd(1.2,2)}}
+  }else if(e.st==='ts'){e.face=pa;if(e.t2<=0){const n=ph<.5?3:1;for(let k=0;k<n;k++)shoot('e',e.x,e.y,pa+(k-(n-1)/2)*.28,135,2,'impostor','#b58cff',4.5,3);sfxAt('bolt',e.x,e.y);e.st='stalk';e.cd=rnd(1.2,2)}}
   else if(e.st==='td'){e.face=pa;if(e.t2<=0){e.st='dash';e.t2=.42;e.dx=ux;e.dy=uy;e.rl=.3;e.rdx=ux;e.rdy=uy;sfx('roll')}}
   else if(e.st==='dash'){mv(e,e.dx*215*edt,e.dy*215*edt);if(e.t2<=0){e.st='rec';e.t2=.7/fast}}
   else if(e.st==='rec'||e.st==='stun'){e.shield=false;if(e.t2<=0){e.st='stalk';e.cd=rnd(1.4,2.2)/fast}}
@@ -781,7 +797,7 @@ function updateEnemies(edt,dt){
       e.cd-=edt*(e.agg||1);
       const v=clamp((d-105)/105,-1,1);
       mv(e,(ux*v-uy*e.dirn*0.5)*e.spd*edt,(uy*v+ux*e.dirn*0.5)*e.spd*edt);
-      if(e.cd<=0&&d<230){const b=Math.atan2(uy,ux);for(let k=-1;k<=1;k++)shoot('e',e.x,e.y,b+k*0.3,82,1,'estres','#ff4466',3.5,3.2);e.cd=2.4;sfx('bolt')}
+      if(e.cd<=0&&d<230){const b=Math.atan2(uy,ux);for(let k=-1;k<=1;k++)shoot('e',e.x,e.y,b+k*0.3,82,1,'estres','#ff4466',3.5,3.2);e.cd=2.4;sfxAt('bolt',e.x,e.y)}
       if(d<50){
         p.en=Math.max(0,p.en-16*edt);
         if(p.en<=0){e.burn+=edt;if(e.burn>1.4){e.burn=0;hurtPlayer(1,e.x,e.y,'estres',e)}}

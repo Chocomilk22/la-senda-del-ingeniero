@@ -67,7 +67,7 @@ function execute(e){
   const p=G.p,a=Math.atan2(e.y-p.y,e.x-p.x);e.stunned=false;e.stunT=0;
   hurtEnemy(e,e.hp+99,a,420,true);G.slow2=.7;G.hitstop=.22;G.shk=12;G.punch=.35;G.endX=e.x;G.endY=e.y;
   banner('¡REMATE!','#ffb347',1.2);p.hp=Math.min(G.maxhp,p.hp+2);p.inv=Math.max(p.inv,.8);furyAdd(25);stat('remates');
-  for(let i=0;i<30;i++)part(e.x,e.y,i%3?'#ffb347':'#ffffff',180);ring(e.x,e.y,70,'#ffb347');shockAt(e.x,e.y,1.6);sfx('nova');sfx('kill');
+  for(let i=0;i<30;i++)part(e.x,e.y,i%3?'#ffb347':'#ffffff',180);ring(e.x,e.y,70,'#ffb347');shockAt(e.x,e.y,1.6);sfxAt('nova',e.x,e.y);sfxAt('kill',e.x,e.y);
   finStart(e);
 }
 function stunAdd(e,v){
@@ -91,7 +91,7 @@ function axeTick(dt){
       if(frz&&!e.dead&&e.type!=='boss'){e.stunT=Math.max(e.stunT||0,1.4);e.frz=1.4;for(let i=0;i<8;i++)part(e.x,e.y,'#bff0ff',70)}return e}}return null};
   if(x.st==='fly'){const nx=x.x+x.vx*dt,ny=x.y+x.vy*dt;
     if(solid(Math.floor(nx/T),Math.floor(ny/T))||x.t>.8){x.st='stuck';x.vx=x.vy=0;sfx('bump');for(let i=0;i<6;i++)part(x.x,x.y,'#cdbd9a',50);return}
-    x.x=nx;x.y=ny;const e=hitE(2.4,true);if(e){x.st='stuck';x.stick=e;sfx('hit')}}
+    x.x=nx;x.y=ny;const e=hitE(2.4,true);if(e){x.st='stuck';x.stick=e;sfxAt('hit',e.x,e.y)}}
   else if(x.st==='stuck'){if(x.stick){if(x.stick.dead)x.stick=null;else{x.x=x.stick.x;x.y=x.stick.y}}}
   else{const dx=p.x-x.x,dy=p.y-x.y,d=hyp(dx,dy)||1,sp=Math.min(520,180+x.t*900);x.x+=dx/d*sp*dt;x.y+=dy/d*sp*dt;hitE(1.8,false);if(d<12)axeCatch()}
 }

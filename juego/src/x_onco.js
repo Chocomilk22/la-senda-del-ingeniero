@@ -79,7 +79,7 @@ function coSnap(){
 function coHitSend(e,d,a,kb,pierce,stm){
   e.flash=.12;e.hp=Math.max(.05,e.hp-d);e.ha=a;hitReact(e,d,a,kb);
   for(let i=0;i<7;i++)part(e.x+Math.cos(a)*e.r*.4,e.y+Math.sin(a)*e.r*.4,i%2?'#fff2c0':'#ffffff',150);
-  fl(e.x,e.y-e.r-4,'-'+(d%1?d.toFixed(1):d),'#fff');sfx('hit');G.hitstop=.05;G.shk=Math.max(G.shk,3);
+  fl(e.x,e.y-e.r-4,'-'+(d%1?d.toFixed(1):d),'#fff');sfxAt('hit',e.x,e.y);G.hitstop=.05;G.shk=Math.max(G.shk,3);
   const p=G.p;G.streak++;G.streakT=3;p.en=Math.min(100,p.en+2);furyAdd(4);
   coPush(CO.hits,[++CO.hs,e.nid,Math.round(d*10),Math.round(a*100),Math.round(kb||0),pierce?1:0,Math.round((stm||1)*10)],16);
 }
@@ -157,7 +157,7 @@ function coApply(R,co){
 function coTokenFx(t){const L=G.L;if(L.mult)G.capital=Math.round(G.capital*L.mult+300);else G.capital+=L.tv;const v=addScore(500);earn(60+30*G.lvl);fl(t.x,t.y-12,'+'+v,'#7dffb0');ring(t.x,t.y,40,'#ffe27a');sfx('get');checkMeta();msg(L.tok+' '+G.got+'/'+G.tn,2.2)}
 function coKillFx(e,val){
   e.dead=true;const boss=e.type==='boss'||e.type==='imp',col=e.type==='ev'?'#38e8ff':e.type==='ta'?'#ffd84a':e.type==='es'?'#ff3b5c':e.type==='dd'?'#b9a8e8':'#b58cff';
-  G.corpses.push({x:e.x,y:e.y,t:0,c:col,r:Math.max(.35,e.r/T*1.5)});for(let i=0;i<(boss?80:18);i++)part(e.x,e.y,col,boss?160:90);ring(e.x,e.y,boss?110:24,col);sfx('kill');
+  G.corpses.push({x:e.x,y:e.y,t:0,c:col,r:Math.max(.35,e.r/T*1.5)});for(let i=0;i<(boss?80:18);i++)part(e.x,e.y,col,boss?160:90);ring(e.x,e.y,boss?110:24,col);sfxAt('kill',e.x,e.y);
   const v=addScore(val||e.val||100);fl(e.x,e.y-10,'+'+v,'#ffd84a');try{plusKill(e)}catch(x){}
   if(G.L&&G.L.world){try{questKill(e)}catch(x){}try{avDrop(e)}catch(x){}}
   if(boss){G.endT=3.4;G.endFn=G.L.boss==='final'?'epi':'clear';G.endX=e.x;G.endY=e.y;G.hitstop=.25;G.p.inv=99;G.projs=[];G.p.lock=null;if(G.p.downT>0)coRevive(null);
@@ -278,7 +278,7 @@ function coPvpTick(dt){
 }
 function coPvpHit(e,d,a,kb){
   const R=e.peer;if(!R||!R.tk)return;e.flash=.12;
-  for(let i=0;i<6;i++)part(e.x+Math.cos(a)*4,e.y+Math.sin(a)*4,'#ffffff',140);fl(e.x,e.y-14,'-'+Math.max(1,Math.round(d)),'#ffb08a');sfx('hit');G.hitstop=.04;G.shk=Math.max(G.shk,2);
+  for(let i=0;i<6;i++)part(e.x+Math.cos(a)*4,e.y+Math.sin(a)*4,'#ffffff',140);fl(e.x,e.y-14,'-'+Math.max(1,Math.round(d)),'#ffb08a');sfxAt('hit',e.x,e.y);G.hitstop=.04;G.shk=Math.max(G.shk,2);
   const now=performance.now();if(e.lastHit&&now-e.lastHit<120)return;e.lastHit=now;
   coPush(CO.ph,[++CO.phs,R.tk,Math.round(clamp(d,.5,8)*10),Math.round(G.p.x),Math.round(G.p.y)],10);
 }

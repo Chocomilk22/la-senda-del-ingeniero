@@ -42,7 +42,7 @@ function eliteTick(){
     e.introd=true;const now=performance.now();
     if(now-FIN.eliT<6000||FIN.on)continue;
     FIN.eliT=now;e.roar=.8;finShot(4,1.1,e.x,e.y,p.x,p.y);
-    banner('ÉLITE · '+String(e.name||'Enemigo').toUpperCase(),'#ff9a3c',1.6);sfx('roar');G.shk=Math.max(G.shk,4);
+    banner('ÉLITE · '+String(e.name||'Enemigo').toUpperCase(),'#ff9a3c',1.6);sfxAt('roar',e.x,e.y);G.shk=Math.max(G.shk,4);
   }
 }
 /* rugido de la élite: pulso de tamaño */
