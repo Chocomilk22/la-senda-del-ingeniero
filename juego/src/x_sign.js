@@ -73,8 +73,8 @@ async function signInit(){
     SIGN.man=m;SIGN.dev=m&&m.developer&&m.developer.display_name||'';SIGN.copy=m&&m.ownership&&m.ownership.copyright||'';
     if(m){SIGN.hash=hex(await sha(manPayload(m)));SIGN.integ=true;
       for(const f of (m.integrity&&m.integrity.files||[]).filter(f=>/^(game\.js|lib\/three\.bundle\.js)$/.test(f.path))){
-        const b=await (await fetch(f.path,{cache:'no-store'})).arrayBuffer();if(hex(await sha(b))!==f.sha256){SIGN.integ=false;SIGN.bad=f.path}}}
-    else{const src=await (await fetch('game.js',{cache:'no-store'})).text();SIGN.hash=hex(await sha(src));SIGN.integ=true}
+        const b=await (await fetch(f.path+AVER,{cache:'no-cache'})).arrayBuffer();   /* misma URL que el script: revalida con el servidor sin volver a descargarlo */if(hex(await sha(b))!==f.sha256){SIGN.integ=false;SIGN.bad=f.path}}}
+    else{const src=await (await fetch('game.js'+AVER,{cache:'no-cache'})).text();SIGN.hash=hex(await sha(src));SIGN.integ=true}
     let f=sigFromMan(m);
     if(!f){try{const l=localStorage.getItem('senda_firma');if(l)f=JSON.parse(l)}catch(e){}}
     if(SIGN.signedNow)return;

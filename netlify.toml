@@ -1,0 +1,7 @@
+# Netlify conectado a este repositorio de GitHub.
+# Publica solo los archivos del juego de la carpeta juego/ (sin código fuente ni servidor).
+# No se reconstruye game.js: el que está en el repositorio es el firmado.
+[build]
+  base = "juego"
+  command = "bash netlify_dist.sh"
+  publish = "dist"

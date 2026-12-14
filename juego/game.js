@@ -1138,8 +1138,10 @@ const ASSET={hdr:{forest:'forest_slope',dawn:'kiara_1_dawn',night:'dikhololo_nig
   gltf:{soldier:'soldier.json',robot:'robot.json',sword:'sword.json',parrot:'parrot.json',stork:'stork.json'}};
 /* HDRI empaquetado como PNG RGBE (mitad superior: mantisas RGB · mitad inferior: exponente) */
 /* modelos glTF guardados como JSON con el binario en base64: se rearma un GLB en memoria */
+/* toda URL de assets/ lleva la versión: así el navegador puede guardarla en caché sin miedo a quedarse con una vieja */
+const avUrl=u=>/^assets\//.test(u)&&u.indexOf('?')<0?u+AVER:u;
 async function loadGLBJson(url,loader){
-  const js=await (await fetch(url)).json();let bin=new Uint8Array(0);
+  const js=await (await fetch(avUrl(url))).json();let bin=new Uint8Array(0);
   const u=js.buffers&&js.buffers[0]&&js.buffers[0].uri;
   if(u&&u.startsWith('data:')){const b=atob(u.slice(u.indexOf(',')+1));bin=new Uint8Array(b.length);for(let i=0;i<b.length;i++)bin[i]=b.charCodeAt(i);delete js.buffers[0].uri}
   /* modelos en texto: cada vista trae sus números y su tipo; se rearma el búfer binario aquí */
@@ -1184,7 +1186,8 @@ function aplTex(t){const im=t.image,M=APL&&APL.texMax;if(!M||!im||!(im.width>M||
 function loadAssets(){
   if(!GLOK)return;
   PMREM=new THREE.PMREMGenerator(RN);
-  const tl=new THREE.TextureLoader(),hl=new THREE.HDRLoader(),gl2=new THREE.GLTFLoader();
+  const LM=new THREE.LoadingManager();LM.setURLModifier(avUrl);
+  const tl=new THREE.TextureLoader(LM),hl=new THREE.HDRLoader(LM),gl2=new THREE.GLTFLoader(LM);
   const jobs=[];let done=0;const tick=()=>{done++;R3.prog=.85*done/jobs.length;if(done*2>jobs.length)loadPhase('Preparando la iluminación y los personajes…')};
   const srgb=new Set(['grass','ground','rock','wood','brick','floor','dirt','sand','cobble','stars']);
   for(const k in ASSET.tex)jobs.push(new Promise(res=>tl.load('assets/tex/'+ASSET.tex[k],t=>{aplTex(t);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(APL?APL.aniso:8,RN.capabilities.getMaxAnisotropy());if(srgb.has(k))t.colorSpace=THREE.SRGBColorSpace;R3.tex[k]=t;tick();res()},undefined,()=>{tick();res()})));
@@ -7045,8 +7048,8 @@ async function signInit(){
     SIGN.man=m;SIGN.dev=m&&m.developer&&m.developer.display_name||'';SIGN.copy=m&&m.ownership&&m.ownership.copyright||'';
     if(m){SIGN.hash=hex(await sha(manPayload(m)));SIGN.integ=true;
       for(const f of (m.integrity&&m.integrity.files||[]).filter(f=>/^(game\.js|lib\/three\.bundle\.js)$/.test(f.path))){
-        const b=await (await fetch(f.path,{cache:'no-store'})).arrayBuffer();if(hex(await sha(b))!==f.sha256){SIGN.integ=false;SIGN.bad=f.path}}}
-    else{const src=await (await fetch('game.js',{cache:'no-store'})).text();SIGN.hash=hex(await sha(src));SIGN.integ=true}
+        const b=await (await fetch(f.path+AVER,{cache:'no-cache'})).arrayBuffer();   /* misma URL que el script: revalida con el servidor sin volver a descargarlo */if(hex(await sha(b))!==f.sha256){SIGN.integ=false;SIGN.bad=f.path}}}
+    else{const src=await (await fetch('game.js'+AVER,{cache:'no-cache'})).text();SIGN.hash=hex(await sha(src));SIGN.integ=true}
     let f=sigFromMan(m);
     if(!f){try{const l=localStorage.getItem('senda_firma');if(l)f=JSON.parse(l)}catch(e){}}
     if(SIGN.signedNow)return;
