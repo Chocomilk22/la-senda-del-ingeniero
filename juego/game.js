@@ -1332,11 +1332,17 @@ function qualityTick(rdt){
   if(med>B*(APL?1.1:1.2)){QL.slow+=rdt;QL.fast=0}else{QL.slow=Math.max(0,QL.slow-rdt*2);QL.fast=p90<B*.82?QL.fast+rdt:0}
   if(QL.slow>(APL?1:1.6)&&QL.cool<=0){QL.slow=0;QL.cool=APL?2.5:4;
     if(!detStep(1)&&!escStep(1)&&(SV.opt.q||'auto')==='auto'){
-      if(med>B*1.6&&QL.lvl!=='baja'){if(QL.lvl==='alta'){QL.lvl='media';QL.rs=.85;applyQuality()}else if(QL.lvl==='media'){QL.lvl='baja';QL.rs=.8;applyQuality()}QL.cool=8;QL.win.length=0}
+      if(med>B*1.6&&QL.lvl!=='baja'){(QL.ban||(QL.ban={}))[QL.lvl]=true;   /* no se vuelve a subir a un nivel del que hubo que bajar */
+        if(QL.lvl==='ultra'){QL.lvl='alta';applyQuality()}else if(QL.lvl==='alta'){QL.lvl='media';QL.rs=.85;applyQuality()}else if(QL.lvl==='media'){QL.lvl='baja';QL.rs=.8;applyQuality()}QL.cool=8;QL.win.length=0}
       /* iPad/iPhone muy calientes o antiguos: 30 fps estables en vez de 40 a saltos */
       else if(APL&&QL.lvl==='baja'&&med>B*1.25){QL.cap30=true;QL.win.length=0}}}
   /* al recuperar se devuelve primero la resolución (lo que más se nota) y luego el detalle */
   if(QL.fast>6&&QL.cool<=0&&(QL.rs<QL.max-1e-6||QL.det>0)){QL.fast=0;QL.cool=8;if(QL.rs<QL.max-1e-6)escStep(-1);else detStep(-1)}
+  /* con resolución y detalle completos y 20 s de margen sostenido, sube un nivel: como mucho uno por encima del
+     detectado y nunca a uno del que ya tuvo que bajar en esta sesión */
+  else if(QL.fast>20&&QL.cool<=0&&!APL&&(SV.opt.q||'auto')==='auto'&&QL.rs>=QL.max-1e-6&&!QL.det){
+    const i=HW_ORD.indexOf(QL.lvl),cap=Math.min(3,HW_ORD.indexOf(HW.tier||'alta')+1),nx=HW_ORD[i+1];
+    if(i>=0&&i<cap&&nx&&!(QL.ban&&QL.ban[nx])){QL.lvl=nx;QL.fast=0;QL.cool=10;QL.win.length=0;applyQuality()}}
 }
 /* ---------------- escena, cámara, luces, post-proceso ---------------- */
 function initRender(){
@@ -4304,6 +4310,35 @@ function applySkinGear(h,s){
   if(s.eter)eterBuild(h);else eterRemove(h);
 }
 const SCENE_OF=h=>(h.root.parent&&h.root.parent.isScene?h.root.parent:(h.sc||SCENE));
+/* ================= detección de hardware: punto de partida del modo AUTOMÁTICO =================
+   Lee el nombre real de la GPU (si el navegador lo da), la memoria y los núcleos, y elige el preset con el
+   que empieza el juego. Después la calidad se sigue ajustando sola con los fotogramas reales: esto solo evita
+   empezar demasiado alto en un portátil modesto o demasiado bajo en un equipo para juegos.
+   En iPad/iPhone manda el perfil propio de Apple (APL), que ya existía. */
+const HW={gpu:'',tier:'',why:''};
+const HW_ORD=['baja','media','alta','ultra'];
+/* devuelve [preset, motivo] */
+function gpuTier(r,mem,cores,mobile){
+  const s=String(r||'').toLowerCase();let t,why;
+  if(/swiftshader|llvmpipe|softpipe|software|basic render/.test(s)){t='baja';why='sin aceleración gráfica'}
+  else if(/rtx\s*(30[7-9]0|40[7-9]0|50[7-9]0)|rx\s*(68|69|78|79|90)\d0/.test(s)){t='ultra';why='GPU dedicada de gama alta'}
+  else if(/adreno[^0-9]*([1-5]\d\d|6[0-3]\d)\b|mali-(t|4)|mali-g(3|5)\d\b|powervr|sgx/.test(s)){t='baja';why='GPU de móvil básica'}
+  else if(/adreno[^0-9]*(6[4-9]\d|7\d\d|8\d\d)\b|mali-g(7\d|[6-9]\d\d)\b|xclipse|immortalis/.test(s)){t='media';why='GPU de móvil potente'}
+  else if(/geforce|nvidia|quadro|rtx|gtx|radeon\s*(rx|pro)|\brx\s*\d{3,4}|intel.*arc|apple m\d/.test(s)){t='alta';why='GPU dedicada'}
+  else if(/intel|radeon(\(tm\))?\s*(graphics|vega)|vega\s*\d+\s*graphics/.test(s)){t='media';why='GPU integrada'}
+  else{t='alta';why='GPU no identificada (el navegador la oculta)'}
+  const cap=i=>{const j=HW_ORD.indexOf(t);if(j>i)t=HW_ORD[i]};
+  if(mem&&mem<=2){cap(0);why+=' · poca memoria'}else if(mem&&mem<=4){cap(1);why+=' · memoria justa'}
+  if(cores&&cores<=2){cap(1);why+=' · pocos núcleos'}
+  if(mobile){cap(1);why+=' · móvil'}
+  return[t,why];
+}
+function hwApply(){
+  try{const gl=RN.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');HW.gpu=String(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'')}catch(e){HW.gpu=''}
+  const mobile=!APL&&/android|mobile/i.test(navigator.userAgent||'');
+  const r=gpuTier(HW.gpu,navigator.deviceMemory,navigator.hardwareConcurrency,mobile);HW.tier=r[0];HW.why=r[1];
+  if(!APL&&(SV.opt.q||'auto')==='auto')QL.lvl=HW.tier;
+}
 /* =====================================================================
    CINEMÁTICAS INTERACTIVAS
    - Pulsaciones a tiempo (QTE): pulsar, machacar o mantener un botón, con cámara lenta.
@@ -8993,7 +9028,7 @@ function loadSV(){
 }
 function saveSV(){try{localStorage.setItem(SVK,JSON.stringify(SV))}catch(e){}}
 loadSV();fit();
-initRender();if(GLOK)applyQuality();
+initRender();if(GLOK){hwApply();applyQuality()}
 const upLv=id=>SV.up[id]|0;
 function earn(n){SV.gold+=Math.round(n*(blessK('curio')?1.5:1))}
 function buyUp(u){
@@ -9166,7 +9201,7 @@ function uiRow(label,val,y,fn,adj,h){
 }
 const pct=v=>Math.round(v*100)+'%';
 const QN={auto:'AUTOMÁTICA',ultra:'ULTRA (MÁXIMA)',alta:'ALTA',media:'MEDIA',baja:'BAJA'},QK=['auto','ultra','alta','media','baja'];
-function cycQ(v){const o=SV.opt,i=QK.indexOf(o.q||'auto');o.q=QK[(i+(v||1)+QK.length)%QK.length];QL.lvl='alta';QL.rs=1;QL.warm=0;fit();applyQuality();saveSV()}
+function cycQ(v){const o=SV.opt,i=QK.indexOf(o.q||'auto');o.q=QK[(i+(v||1)+QK.length)%QK.length];QL.lvl=HW.tier||'alta';QL.ban={};QL.rs=1;QL.warm=0;fit();applyQuality();saveSV()}
 function drawSettings(){
   dim();panel(240,30,480,500);
   txt('CONFIGURACIÓN',480,54,22,'#ffd84a','center',true,FSER);
@@ -9184,7 +9219,7 @@ function drawSettings(){
     ['Sensibilidad de cámara',o.cam.toFixed(2)+'x',cyc('cam',.25,.5,2),st('cam',.25,.5,2)],
     ['Efectos visuales (viñeta, partículas)',o.fx?'SÍ':'NO',tg('fx'),tg('fx')],
     ['Sacudida de pantalla',o.shake?'SÍ':'NO',tg('shake'),tg('shake')],
-    ['Calidad gráfica',QN[o.q||'auto'],()=>cycQ(1),v=>cycQ(v)],
+    ['Calidad gráfica',(o.q||'auto')==='auto'?'AUTOMÁTICA · '+(QN[QL.lvl]||QL.lvl).replace(' (MÁXIMA)',''):QN[o.q],()=>cycQ(1),v=>cycQ(v)],
     ['Escalado de resolución',escName(),()=>esc(1),v=>esc(v)],
     ['Cámara',o.camMode==='clasica'?'CLÁSICA (CENITAL)':'CINEMÁTICA (3ª PERSONA)',cm,cm],
     ['Controles táctiles',tchName(),()=>tchCycle(1),v=>tchCycle(v)],

@@ -274,11 +274,17 @@ function qualityTick(rdt){
   if(med>B*(APL?1.1:1.2)){QL.slow+=rdt;QL.fast=0}else{QL.slow=Math.max(0,QL.slow-rdt*2);QL.fast=p90<B*.82?QL.fast+rdt:0}
   if(QL.slow>(APL?1:1.6)&&QL.cool<=0){QL.slow=0;QL.cool=APL?2.5:4;
     if(!detStep(1)&&!escStep(1)&&(SV.opt.q||'auto')==='auto'){
-      if(med>B*1.6&&QL.lvl!=='baja'){if(QL.lvl==='alta'){QL.lvl='media';QL.rs=.85;applyQuality()}else if(QL.lvl==='media'){QL.lvl='baja';QL.rs=.8;applyQuality()}QL.cool=8;QL.win.length=0}
+      if(med>B*1.6&&QL.lvl!=='baja'){(QL.ban||(QL.ban={}))[QL.lvl]=true;   /* no se vuelve a subir a un nivel del que hubo que bajar */
+        if(QL.lvl==='ultra'){QL.lvl='alta';applyQuality()}else if(QL.lvl==='alta'){QL.lvl='media';QL.rs=.85;applyQuality()}else if(QL.lvl==='media'){QL.lvl='baja';QL.rs=.8;applyQuality()}QL.cool=8;QL.win.length=0}
       /* iPad/iPhone muy calientes o antiguos: 30 fps estables en vez de 40 a saltos */
       else if(APL&&QL.lvl==='baja'&&med>B*1.25){QL.cap30=true;QL.win.length=0}}}
   /* al recuperar se devuelve primero la resolución (lo que más se nota) y luego el detalle */
   if(QL.fast>6&&QL.cool<=0&&(QL.rs<QL.max-1e-6||QL.det>0)){QL.fast=0;QL.cool=8;if(QL.rs<QL.max-1e-6)escStep(-1);else detStep(-1)}
+  /* con resolución y detalle completos y 20 s de margen sostenido, sube un nivel: como mucho uno por encima del
+     detectado y nunca a uno del que ya tuvo que bajar en esta sesión */
+  else if(QL.fast>20&&QL.cool<=0&&!APL&&(SV.opt.q||'auto')==='auto'&&QL.rs>=QL.max-1e-6&&!QL.det){
+    const i=HW_ORD.indexOf(QL.lvl),cap=Math.min(3,HW_ORD.indexOf(HW.tier||'alta')+1),nx=HW_ORD[i+1];
+    if(i>=0&&i<cap&&nx&&!(QL.ban&&QL.ban[nx])){QL.lvl=nx;QL.fast=0;QL.cool=10;QL.win.length=0;applyQuality()}}
 }
 /* ---------------- escena, cámara, luces, post-proceso ---------------- */
 function initRender(){
