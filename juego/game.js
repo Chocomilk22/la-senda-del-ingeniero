@@ -1912,7 +1912,9 @@ function syncHuman(h,p,dt,o){
   if(h.eter)eterTick(h,p,a,dt,o);
   /* estela circular de la bola */
   if(ball>.25){h.ballFx.visible=true;h.piv.getWorldPosition(h.ballFx.position);h.ballFx.quaternion.setFromUnitVectors(ZAX,axisW.clone().normalize());h.ballFx.scale.setScalar(.46*S);const c=lc((G&&p===G.p?(SKINS[SV.skin]||SKINS.azul).glow||(SKINS[SV.skin]||SKINS.azul).acc:'#bff0ff'));h.ballFx.material.color.copy(c).multiplyScalar(2.2);h.ballFx.material.opacity=ball*.55}else h.ballFx.visible=false;
-  const fl2=p.flash>0?Math.min(1,p.flash*3):0;for(const m of h.mats)if(m.userData.u)m.userData.u.uFlash.value=fl2*(G&&p===G.p?.6:1.2);
+  /* visor: se ilumina con la voz al hablar y «parpadea» (se atenúa un instante) cada 2–6 s si brilla */
+  a.bkT=(a.bkT==null?2+Math.random()*4:a.bkT)-dt;if(a.bkT<=0){a.bkP=.13;a.bkT=2+Math.random()*4}if(a.bkP>0)a.bkP-=dt;
+  const fl2=p.flash>0?Math.min(1,p.flash*3):0,tv=a.talkV||0,bk=a.bkP>0?.3:1;for(const m of h.mats){const u=m.userData.u;if(u){u.uFlash.value=fl2*(G&&p===G.p?.6:1.2);if(u.uTalk){u.uTalk.value=tv;u.uBlink.value=bk}}}
   h.root.visible=vis;
   if(o.alpha!=null){for(const m of h.mats){m.transparent=o.alpha<.99;m.opacity=o.alpha}if(h.cape){h.cape.material.transparent=o.alpha<.99;h.cape.material.opacity=o.alpha}}
   return{F,side,swD,big};
@@ -3005,14 +3007,25 @@ function drawRegionCard(){
 }
 
 /* ---------------- actuación: gestos al hablar, escucha y emociones ---------------- */
+/* «voz» de quien habla: abre y cierra al ritmo de su frase (unas 14 letras por segundo: vocal = abierto, consonante = a
+   medias, espacio o signo = cerrado). Si la voz sintetizada sigue hablando después, sigue latiendo. Lo usan el visor y el
+   engranaje del casco (se iluminan con la voz) y la mandíbula de los enemigos. */
+function talkLevel(c){
+  const s=c&&c.full||'',k=(c&&c.sT||0)*14|0;
+  if(k<s.length){const ch=s[k].toLowerCase();return /[aeiouáéíóúü]/.test(ch)?1:/[a-zñ]/.test(ch)?.45:.05}
+  if(typeof voxSpeaking==='function'&&voxSpeaking()){const t=c.sT;return .3+.7*Math.max(0,Math.sin(t*13+Math.sin(t*3.1)*2.2))}
+  return 0;
+}
 function actTick(c,b,dt){
   if(!G||!G.p)return;const sp=b.say?(b.who==='N'?G.p:b.who==='F'?c.fut:b.ent||null):null,L=[G.p,c.fut];if(c.o&&c.o.ents)for(const e of c.o.ents)L.push(e);
+  if(c.tkB!==b){c.tkB=b;c.sT=0}c.sT=(c.sT||0)+dt;const tv=sp?talkLevel(c):0;
   for(const e of L){if(!e||!e.an)continue;const a=e.an,tg=e===sp?'talk':(b.v&&e===G.p?'tense':'listen');
+    {const v=e===sp?tv:0,w=a.talkV||0;a.talkV=w+(v-w)*Math.min(1,dt*(v>w?22:14))}
     if(a.act!==tg){a.act=tg;a.actT=0}a.actT+=dt;a.actK=Math.min(1,(a.actK||0)+dt*2.6);a.typing=e===sp&&c.n<c.full.length;
     if(a.emo){a.emoT+=dt;if(a.emoT>a.emoD)a.emo=null}}
 }
 function actEmo(e,kind,d){if(e&&e.an){e.an.emo=kind;e.an.emoT=0;e.an.emoD=d||1.8}}
-function actClear(c){const L=[G&&G.p,c&&c.fut];if(c&&c.o&&c.o.ents)for(const e of c.o.ents)L.push(e);for(const e of L)if(e&&e.an){e.an.act=null;e.an.actK=0;e.an.emo=null}}
+function actClear(c){const L=[G&&G.p,c&&c.fut];if(c&&c.o&&c.o.ents)for(const e of c.o.ents)L.push(e);for(const e of L)if(e&&e.an){e.an.act=null;e.an.actK=0;e.an.emo=null;e.an.talkV=0}}
 function actPose(a,B,F,side,U){
   const w0=a.actK||0,t=a.actT||0,D=(x,y,z)=>F.clone().multiplyScalar(x).addScaledVector(U,y).addScaledVector(side,z);
   let ek=0;if(a.emo){const k=a.emoT/a.emoD;ek=Math.min(1,a.emoT*5)*(1-sm3(.7,1,k))}
@@ -3756,8 +3769,9 @@ function syncFoe(f,dt){
   v.g.position.set(f.x,-3.4*(1-re)-o2*2.5+Math.sin(tt*1.7)*.12,f.z);v.g.rotation.y=-f.face;v.g.scale.setScalar(S);
   for(const m of v.mats){if(m.transparent)m.opacity=al}
   v.body.rotation.z=Math.sin(tt*1.3)*.05-f.sp*.12;v.body.scale.y=1+Math.sin(tt*2.2)*.015;
-  v.head.rotation.set(Math.sin(tt*.9)*.08,0,-.1-f.sp*(.12+Math.sin(tt*9)*.05));v.jaw.position.y=-.2-f.sp*Math.abs(Math.sin(tt*11))*.05;
-  v.eyes.forEach(e=>e.scale.y=.05*(Math.sin(tt*9)>.96?.2:1));v.core.scale.setScalar(.2+Math.sin(tt*4)*.03);
+  v.head.rotation.set(Math.sin(tt*.9)*.08,0,-.1-f.sp*(.12+Math.sin(tt*9)*.05));v.jaw.position.y=-.2-f.sp*(.2+.8*(CINE?talkLevel(CINE):Math.abs(Math.sin(tt*11))))*.05;
+  f.bkT=(f.bkT==null?1.5+Math.random()*3:f.bkT)-dt;if(f.bkT<=0){f.bkP=.14;f.bkT=2+Math.random()*4}if(f.bkP>0)f.bkP-=dt;
+  v.eyes.forEach(e=>e.scale.y=.05*(f.bkP>0?.2:1));v.core.scale.setScalar(.2+Math.sin(tt*4)*.03);
   v.arms.forEach(([a,s,el],i)=>{a.rotation.set(s*(.35+Math.sin(tt*2+i)*.2-f.sp*.25),s*(.95+Math.sin(tt*1.4+i)*.2),.25+Math.sin(tt*2.2+i)*.15+f.sp*.7);el.rotation.z=-.4-f.sp*.5+Math.sin(tt*3+i)*.15});
   v.shreds.forEach(([m,a],i)=>{m.rotation.x=Math.sin(tt*3+i)*.25;m.rotation.z=Math.cos(tt*2.4+i*1.3)*.2});
   v.orb.forEach((o,i)=>{const a=tt*1.2+i/v.orb.length*PI*2;o.position.set(Math.cos(a)*2.1,1.6+Math.sin(tt*2+i)*.5+i%2*.6,Math.sin(a)*2.1);o.rotation.set(tt+i,tt*1.3+i,0)});
@@ -4106,7 +4120,7 @@ function eterTick(h,p,a,dt,o){
   E.fl+=((spd*.35+run*.45+sw*.25)-E.fl)*Math.min(1,dt*5);
   for(const t of E.pv){const wav=Math.sin(E.t*(4+spd*6)+t.ph)*(.04+.08*spd),f=E.fl+wav;EE.set(t.kind==='b'?f:t.kind==='s'?-.45*f:-.25*f,0,0);t.o.quaternion.copy(t.q).multiply(EQ.setFromEuler(EE))}
   EE.set(Math.sin(E.t*1.3)*.05-run*.18,0,Math.sin(E.t*.9)*.04);E.bk.quaternion.copy(E.bkq).multiply(EQ.setFromEuler(EE));
-  const pw=(p.ult>0||(p.fury||0)>=100?1:0),k=.85+.2*Math.sin(E.t*3.2)+.35*pw;E.gm.color.setRGB(1.9*k,1.35*k,.45*k);if(E.hm)E.hm.emissiveIntensity=1.1*k;
+  const pw=(p.ult>0||(p.fury||0)>=100?1:0),k=.85+.2*Math.sin(E.t*3.2)+.35*pw;E.gm.color.setRGB(1.9*k,1.35*k,.45*k);if(E.hm)E.hm.emissiveIntensity=1.1*k*(1+1.5*(a.talkV||0));
   if(E.shards){
     /* las esquirlas respiran: brillo que recorre cada una, leve aleteo y aura que late */
     const ck=.85+.25*Math.sin(E.t*2.1)+.5*pw;E.cm.color.setRGB(1.9*ck,1.35*ck,.55*ck);E.bm.emissiveIntensity=.25+.15*pw;E.am.opacity=.3+.1*Math.sin(E.t*3.3+1)+.2*pw;
@@ -4193,12 +4207,12 @@ float wA=clamp(1.-wD-wR-wC-wM,0.,1.)*smoothstep(.3,.45,ls);
 float ll=dot(bc,vec3(.2126,.7152,.0722));
 diffuseColor.rgb=bc*clamp(1.-wA-wC-wR-wD-wM,0.,1.)+uArm*clamp(ll/.334,.3,1.45)*wA+uCloth*clamp(ll/.038,.35,1.7)*wC+uAcc*clamp(ll/.043,.45,1.6)*wR+uDark*clamp(ll/.006,.5,2.2)*wD+uMetal*clamp(ll/.072,.35,1.6)*wM;`;
 function mkCharMat(src,visor){
-  const u={uArm:{value:new THREE.Color()},uCloth:{value:new THREE.Color()},uAcc:{value:new THREE.Color()},uDark:{value:new THREE.Color()},uMetal:{value:new THREE.Color()},uVisor:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},uEm:{value:0},uGloss:{value:.12},uFlash:{value:0},uTime:WINDU.uTime};
+  const u={uArm:{value:new THREE.Color()},uCloth:{value:new THREE.Color()},uAcc:{value:new THREE.Color()},uDark:{value:new THREE.Color()},uMetal:{value:new THREE.Color()},uVisor:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},uEm:{value:0},uGloss:{value:.12},uFlash:{value:0},uTalk:{value:0},uBlink:{value:1},uTime:WINDU.uTime};
   const m=new THREE.MeshPhysicalMaterial({map:src.map,normalMap:src.normalMap,roughness:visor?.06:.6,metalness:visor?.25:0,clearcoat:visor?1:.6,clearcoatRoughness:visor?.04:.28,sheen:visor?0:1,sheenRoughness:.5,sheenColor:new THREE.Color(.55,.55,.55),envMapIntensity:1.15});
   if(m.map)m.map.anisotropy=8;
-  m.userData.u=u;m.userData.visor=visor;m.customProgramCacheKey=()=>visor?'charV':'charB';
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);let f='uniform vec3 uArm,uCloth,uAcc,uDark,uMetal,uVisor,uGlow;uniform float uEm,uGloss,uFlash,uTime;\n'+sh.fragmentShader;
-    if(visor)f=f.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=uVisor;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uGlow*uEm*1.8+vec3(uFlash);');
+  m.userData.u=u;m.userData.visor=visor;m.customProgramCacheKey=()=>visor?'charV2':'charB';
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);let f='uniform vec3 uArm,uCloth,uAcc,uDark,uMetal,uVisor,uGlow;uniform float uEm,uGloss,uFlash,uTalk,uBlink,uTime;\n'+sh.fragmentShader;
+    if(visor)f=f.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=uVisor;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uGlow*(uEm*1.8*uBlink+uTalk*.4)+vec3(uFlash);');
     else f=f.replace('#include <map_fragment>',BODY_FRAG)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,wA);roughnessFactor=mix(roughnessFactor,.86,wC);roughnessFactor=mix(roughnessFactor,.22,wM);roughnessFactor=mix(roughnessFactor,.55,wD);')
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.92,wM);metalnessFactor=mix(metalnessFactor,uGloss,wA);')

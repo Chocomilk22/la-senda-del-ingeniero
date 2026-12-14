@@ -221,7 +221,9 @@ function syncHuman(h,p,dt,o){
   if(h.eter)eterTick(h,p,a,dt,o);
   /* estela circular de la bola */
   if(ball>.25){h.ballFx.visible=true;h.piv.getWorldPosition(h.ballFx.position);h.ballFx.quaternion.setFromUnitVectors(ZAX,axisW.clone().normalize());h.ballFx.scale.setScalar(.46*S);const c=lc((G&&p===G.p?(SKINS[SV.skin]||SKINS.azul).glow||(SKINS[SV.skin]||SKINS.azul).acc:'#bff0ff'));h.ballFx.material.color.copy(c).multiplyScalar(2.2);h.ballFx.material.opacity=ball*.55}else h.ballFx.visible=false;
-  const fl2=p.flash>0?Math.min(1,p.flash*3):0;for(const m of h.mats)if(m.userData.u)m.userData.u.uFlash.value=fl2*(G&&p===G.p?.6:1.2);
+  /* visor: se ilumina con la voz al hablar y «parpadea» (se atenúa un instante) cada 2–6 s si brilla */
+  a.bkT=(a.bkT==null?2+Math.random()*4:a.bkT)-dt;if(a.bkT<=0){a.bkP=.13;a.bkT=2+Math.random()*4}if(a.bkP>0)a.bkP-=dt;
+  const fl2=p.flash>0?Math.min(1,p.flash*3):0,tv=a.talkV||0,bk=a.bkP>0?.3:1;for(const m of h.mats){const u=m.userData.u;if(u){u.uFlash.value=fl2*(G&&p===G.p?.6:1.2);if(u.uTalk){u.uTalk.value=tv;u.uBlink.value=bk}}}
   h.root.visible=vis;
   if(o.alpha!=null){for(const m of h.mats){m.transparent=o.alpha<.99;m.opacity=o.alpha}if(h.cape){h.cape.material.transparent=o.alpha<.99;h.cape.material.opacity=o.alpha}}
   return{F,side,swD,big};

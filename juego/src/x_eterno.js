@@ -235,7 +235,7 @@ function eterTick(h,p,a,dt,o){
   E.fl+=((spd*.35+run*.45+sw*.25)-E.fl)*Math.min(1,dt*5);
   for(const t of E.pv){const wav=Math.sin(E.t*(4+spd*6)+t.ph)*(.04+.08*spd),f=E.fl+wav;EE.set(t.kind==='b'?f:t.kind==='s'?-.45*f:-.25*f,0,0);t.o.quaternion.copy(t.q).multiply(EQ.setFromEuler(EE))}
   EE.set(Math.sin(E.t*1.3)*.05-run*.18,0,Math.sin(E.t*.9)*.04);E.bk.quaternion.copy(E.bkq).multiply(EQ.setFromEuler(EE));
-  const pw=(p.ult>0||(p.fury||0)>=100?1:0),k=.85+.2*Math.sin(E.t*3.2)+.35*pw;E.gm.color.setRGB(1.9*k,1.35*k,.45*k);if(E.hm)E.hm.emissiveIntensity=1.1*k;
+  const pw=(p.ult>0||(p.fury||0)>=100?1:0),k=.85+.2*Math.sin(E.t*3.2)+.35*pw;E.gm.color.setRGB(1.9*k,1.35*k,.45*k);if(E.hm)E.hm.emissiveIntensity=1.1*k*(1+1.5*(a.talkV||0));
   if(E.shards){
     /* las esquirlas respiran: brillo que recorre cada una, leve aleteo y aura que late */
     const ck=.85+.25*Math.sin(E.t*2.1)+.5*pw;E.cm.color.setRGB(1.9*ck,1.35*ck,.55*ck);E.bm.emissiveIntensity=.25+.15*pw;E.am.opacity=.3+.1*Math.sin(E.t*3.3+1)+.2*pw;

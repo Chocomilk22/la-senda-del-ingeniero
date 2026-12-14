@@ -14,12 +14,12 @@ float wA=clamp(1.-wD-wR-wC-wM,0.,1.)*smoothstep(.3,.45,ls);
 float ll=dot(bc,vec3(.2126,.7152,.0722));
 diffuseColor.rgb=bc*clamp(1.-wA-wC-wR-wD-wM,0.,1.)+uArm*clamp(ll/.334,.3,1.45)*wA+uCloth*clamp(ll/.038,.35,1.7)*wC+uAcc*clamp(ll/.043,.45,1.6)*wR+uDark*clamp(ll/.006,.5,2.2)*wD+uMetal*clamp(ll/.072,.35,1.6)*wM;`;
 function mkCharMat(src,visor){
-  const u={uArm:{value:new THREE.Color()},uCloth:{value:new THREE.Color()},uAcc:{value:new THREE.Color()},uDark:{value:new THREE.Color()},uMetal:{value:new THREE.Color()},uVisor:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},uEm:{value:0},uGloss:{value:.12},uFlash:{value:0},uTime:WINDU.uTime};
+  const u={uArm:{value:new THREE.Color()},uCloth:{value:new THREE.Color()},uAcc:{value:new THREE.Color()},uDark:{value:new THREE.Color()},uMetal:{value:new THREE.Color()},uVisor:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},uEm:{value:0},uGloss:{value:.12},uFlash:{value:0},uTalk:{value:0},uBlink:{value:1},uTime:WINDU.uTime};
   const m=new THREE.MeshPhysicalMaterial({map:src.map,normalMap:src.normalMap,roughness:visor?.06:.6,metalness:visor?.25:0,clearcoat:visor?1:.6,clearcoatRoughness:visor?.04:.28,sheen:visor?0:1,sheenRoughness:.5,sheenColor:new THREE.Color(.55,.55,.55),envMapIntensity:1.15});
   if(m.map)m.map.anisotropy=8;
-  m.userData.u=u;m.userData.visor=visor;m.customProgramCacheKey=()=>visor?'charV':'charB';
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);let f='uniform vec3 uArm,uCloth,uAcc,uDark,uMetal,uVisor,uGlow;uniform float uEm,uGloss,uFlash,uTime;\n'+sh.fragmentShader;
-    if(visor)f=f.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=uVisor;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uGlow*uEm*1.8+vec3(uFlash);');
+  m.userData.u=u;m.userData.visor=visor;m.customProgramCacheKey=()=>visor?'charV2':'charB';
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);let f='uniform vec3 uArm,uCloth,uAcc,uDark,uMetal,uVisor,uGlow;uniform float uEm,uGloss,uFlash,uTalk,uBlink,uTime;\n'+sh.fragmentShader;
+    if(visor)f=f.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=uVisor;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uGlow*(uEm*1.8*uBlink+uTalk*.4)+vec3(uFlash);');
     else f=f.replace('#include <map_fragment>',BODY_FRAG)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,wA);roughnessFactor=mix(roughnessFactor,.86,wC);roughnessFactor=mix(roughnessFactor,.22,wM);roughnessFactor=mix(roughnessFactor,.55,wD);')
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.92,wM);metalnessFactor=mix(metalnessFactor,uGloss,wA);')

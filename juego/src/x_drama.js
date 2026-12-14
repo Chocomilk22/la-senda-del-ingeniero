@@ -147,8 +147,9 @@ function syncFoe(f,dt){
   v.g.position.set(f.x,-3.4*(1-re)-o2*2.5+Math.sin(tt*1.7)*.12,f.z);v.g.rotation.y=-f.face;v.g.scale.setScalar(S);
   for(const m of v.mats){if(m.transparent)m.opacity=al}
   v.body.rotation.z=Math.sin(tt*1.3)*.05-f.sp*.12;v.body.scale.y=1+Math.sin(tt*2.2)*.015;
-  v.head.rotation.set(Math.sin(tt*.9)*.08,0,-.1-f.sp*(.12+Math.sin(tt*9)*.05));v.jaw.position.y=-.2-f.sp*Math.abs(Math.sin(tt*11))*.05;
-  v.eyes.forEach(e=>e.scale.y=.05*(Math.sin(tt*9)>.96?.2:1));v.core.scale.setScalar(.2+Math.sin(tt*4)*.03);
+  v.head.rotation.set(Math.sin(tt*.9)*.08,0,-.1-f.sp*(.12+Math.sin(tt*9)*.05));v.jaw.position.y=-.2-f.sp*(.2+.8*(CINE?talkLevel(CINE):Math.abs(Math.sin(tt*11))))*.05;
+  f.bkT=(f.bkT==null?1.5+Math.random()*3:f.bkT)-dt;if(f.bkT<=0){f.bkP=.14;f.bkT=2+Math.random()*4}if(f.bkP>0)f.bkP-=dt;
+  v.eyes.forEach(e=>e.scale.y=.05*(f.bkP>0?.2:1));v.core.scale.setScalar(.2+Math.sin(tt*4)*.03);
   v.arms.forEach(([a,s,el],i)=>{a.rotation.set(s*(.35+Math.sin(tt*2+i)*.2-f.sp*.25),s*(.95+Math.sin(tt*1.4+i)*.2),.25+Math.sin(tt*2.2+i)*.15+f.sp*.7);el.rotation.z=-.4-f.sp*.5+Math.sin(tt*3+i)*.15});
   v.shreds.forEach(([m,a],i)=>{m.rotation.x=Math.sin(tt*3+i)*.25;m.rotation.z=Math.cos(tt*2.4+i*1.3)*.2});
   v.orb.forEach((o,i)=>{const a=tt*1.2+i/v.orb.length*PI*2;o.position.set(Math.cos(a)*2.1,1.6+Math.sin(tt*2+i)*.5+i%2*.6,Math.sin(a)*2.1);o.rotation.set(tt+i,tt*1.3+i,0)});

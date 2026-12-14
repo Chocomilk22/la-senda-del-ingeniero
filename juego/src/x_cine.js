@@ -148,14 +148,25 @@ function drawRegionCard(){
 }
 
 /* ---------------- actuación: gestos al hablar, escucha y emociones ---------------- */
+/* «voz» de quien habla: abre y cierra al ritmo de su frase (unas 14 letras por segundo: vocal = abierto, consonante = a
+   medias, espacio o signo = cerrado). Si la voz sintetizada sigue hablando después, sigue latiendo. Lo usan el visor y el
+   engranaje del casco (se iluminan con la voz) y la mandíbula de los enemigos. */
+function talkLevel(c){
+  const s=c&&c.full||'',k=(c&&c.sT||0)*14|0;
+  if(k<s.length){const ch=s[k].toLowerCase();return /[aeiouáéíóúü]/.test(ch)?1:/[a-zñ]/.test(ch)?.45:.05}
+  if(typeof voxSpeaking==='function'&&voxSpeaking()){const t=c.sT;return .3+.7*Math.max(0,Math.sin(t*13+Math.sin(t*3.1)*2.2))}
+  return 0;
+}
 function actTick(c,b,dt){
   if(!G||!G.p)return;const sp=b.say?(b.who==='N'?G.p:b.who==='F'?c.fut:b.ent||null):null,L=[G.p,c.fut];if(c.o&&c.o.ents)for(const e of c.o.ents)L.push(e);
+  if(c.tkB!==b){c.tkB=b;c.sT=0}c.sT=(c.sT||0)+dt;const tv=sp?talkLevel(c):0;
   for(const e of L){if(!e||!e.an)continue;const a=e.an,tg=e===sp?'talk':(b.v&&e===G.p?'tense':'listen');
+    {const v=e===sp?tv:0,w=a.talkV||0;a.talkV=w+(v-w)*Math.min(1,dt*(v>w?22:14))}
     if(a.act!==tg){a.act=tg;a.actT=0}a.actT+=dt;a.actK=Math.min(1,(a.actK||0)+dt*2.6);a.typing=e===sp&&c.n<c.full.length;
     if(a.emo){a.emoT+=dt;if(a.emoT>a.emoD)a.emo=null}}
 }
 function actEmo(e,kind,d){if(e&&e.an){e.an.emo=kind;e.an.emoT=0;e.an.emoD=d||1.8}}
-function actClear(c){const L=[G&&G.p,c&&c.fut];if(c&&c.o&&c.o.ents)for(const e of c.o.ents)L.push(e);for(const e of L)if(e&&e.an){e.an.act=null;e.an.actK=0;e.an.emo=null}}
+function actClear(c){const L=[G&&G.p,c&&c.fut];if(c&&c.o&&c.o.ents)for(const e of c.o.ents)L.push(e);for(const e of L)if(e&&e.an){e.an.act=null;e.an.actK=0;e.an.emo=null;e.an.talkV=0}}
 function actPose(a,B,F,side,U){
   const w0=a.actK||0,t=a.actT||0,D=(x,y,z)=>F.clone().multiplyScalar(x).addScaledVector(U,y).addScaledVector(side,z);
   let ek=0;if(a.emo){const k=a.emoT/a.emoD;ek=Math.min(1,a.emoT*5)*(1-sm3(.7,1,k))}
