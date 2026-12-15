@@ -4,7 +4,7 @@
     "manifest_id": "CHOCO-GAME-2026-0001",
     "manifest_version": "1.0.0",
     "status": "SIGNED",
-    "created_at_utc": "2026-12-15T18:51:26+00:00",
+    "created_at_utc": "2026-12-15T18:54:14+00:00",
     "description": "Developer identity and build-integrity manifest for a video game."
   },
   "developer": {
@@ -16,7 +16,7 @@
   "game": {
     "title": "La Senda del Ingeniero",
     "version": "3.18.0",
-    "build": "20261215.1851",
+    "build": "20261215.1854",
     "release_channel": "web",
     "platforms": [
       "web",
@@ -84,8 +84,8 @@
     "files": [
       {
         "path": "index.html",
-        "sha256": "94db5b10df08ac4d3d66255aa21aee60fb2896b64387dfd1bee84748962f37d3",
-        "bytes": 3669
+        "sha256": "cc08ad73fbb65ec8175b3876bf4b097e89602b1e1efe888c86423be728e8b034",
+        "bytes": 3668
       },
       {
         "path": "game.js",
@@ -325,11 +325,11 @@
     },
     "credential_id": "pass-f898fdb8454a7504",
     "key_kind": "pass",
-    "payload_sha256": "e26be6223bebd59f6b5cdaaa8726712299f777ef094ecb9bf87a9d93009a651f",
+    "payload_sha256": "2ddc43fe47721dcc849d59985152649d61e741e08e040f81bd0a2384131c8f9f",
     "authenticator_data": "",
     "client_data_json": "",
-    "signature": "AeoZlXO6SAis9xBgQME-LYWhf0vqzpqrXHVDgatoTTb5qf5baDtKcgr3l4jvBqasZ5AsVJoFhCF-Y3yjR6HDiQ",
-    "signed_at": "2026-12-15T18:51:32.661Z",
+    "signature": "DSpZxTM5anLPTAV42Twvdoi2y8E0yOvXIgXWQ-pX0uquwXRWbblQU4c7_V_75ZVER8AL2jndzGc28WPdFYwAgQ",
+    "signed_at": "2026-12-15T18:54:21.405Z",
     "signed_payload": "SHA-256 de: «La Senda del Ingeniero · manifiesto firmado por su desarrollador|» + SHA-256 hex del JSON canónico del manifiesto (sin digital_signature ni signature_manifest.status)",
     "status": "SIGNED",
     "warning": "La clave privada nunca se guarda en este archivo ni en el juego: se calcula al momento a partir del usuario y la contraseña de la creadora, o vive cifrada en su iPad."
