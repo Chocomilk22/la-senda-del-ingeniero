@@ -1,5 +1,39 @@
 # La Senda del Ingeniero · Cambios
 
+## 3.18.0 · Evolución visual y técnica (4A)
+- **Carga más ligera:**
+  - Al arrancar solo se cargan los 2 entornos de luz (HDR) que necesita el comienzo. Los otros 5 se descargan después, en segundo plano, o cuando un nivel los pide.
+  - El código va minificado.
+  - Cada archivo lleva la versión en la dirección (`?v=3.18.0`). El navegador puede guardarlo un año y, al publicar una versión nueva, lo descarga otra vez.
+  - La comprobación de integridad ya no vuelve a descargar el juego entero: pregunta si cambió.
+- **Calidad inicial según tu equipo:**
+  - El juego reconoce la tarjeta gráfica (NVIDIA RTX/GTX, AMD, Intel, Apple, Adreno, Mali…), la memoria y los núcleos, y elige BAJA, MEDIA, ALTA o ULTRA.
+  - En automático sube un nivel si va sobrado y nunca vuelve a un nivel que ya fue demasiado.
+- **Desenfoque de movimiento** (Ajustes → NO / SUAVE / FUERTE; viene apagado):
+  - Difumina al girar la cámara rápido. El personaje queda nítido.
+  - No actúa en cortes de plano ni al volver de una pausa, y no gasta nada con la cámara quieta. Necesita calidad Media o superior.
+- **Lluvia que moja el Valle:**
+  - Al llover, el suelo se oscurece y brilla: la tierra, la roca y el empedrado más que la hierba.
+  - Aparecen charcos que reflejan el cielo, con ondas de gotas mientras llueve.
+  - El suelo se empapa en segundos y tarda casi un minuto en secarse.
+- **Sonido situado:** los golpes, derrotas, disparos, rugidos e invocaciones de los enemigos suenan a la izquierda o a la derecha según dónde estén, y más bajo cuanto más lejos.
+- **Música que reacciona al combate también en los capítulos:**
+  - Con enemigos cerca entran bombo, caja, bajo y cuerdas.
+  - Contra un jefe la intensidad sube más cuanto más herido está.
+  - Al terminar la pelea vuelve la calma.
+- **La voz se ve:**
+  - Quien habla en una escena ilumina su visor (o el engranaje del casco del Guardián) al ritmo de la frase.
+  - Los visores que brillan parpadean cada pocos segundos.
+  - Los enemigos parpadean de forma natural y mueven la mandíbula con lo que dicen.
+- **Sin tirones al caminar por el Valle:** el terreno de detalle se calcula en un hilo aparte (Web Worker), con la misma malla exacta. Si el navegador no lo permite, se hace como antes.
+- **Netlify:** cabeceras de seguridad y caché (`_headers`), página 404 propia y `netlify.toml` para publicar el repositorio directamente.
+- **Medido** (mediana de 3 cargas en frío por versión, en el mismo equipo de pruebas sin tarjeta gráfica):
+  - Descargas al estar listo: de 48 a 40.
+  - Datos: de 22,3 a 15,7 MB (−30 %).
+  - Memoria JS en el capítulo 1: de 136 a 123 MB.
+  - Tiempo hasta el título: de 34,3 a 28,6 s. Este dato es muy irregular en ese equipo (10–36 s).
+  - El coste por cuadro no cambió de forma apreciable (4,3 y 5,1 ms, dentro del margen de ruido).
+
 ## 3.17.0 · Combate AAA, online más ligero y rendimiento medido
 - **Combate más responsivo:**
   - Un golpe pulsado durante otro golpe o durante la pausa de impacto ya no se pierde: espera 0,2 s (la esquiva, 0,15 s).

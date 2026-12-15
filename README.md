@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versi%C3%B3n-3.17.0-ffd84a?labelColor=0b0a24">
+  <img alt="Versión" src="https://img.shields.io/badge/versi%C3%B3n-3.18.0-ffd84a?labelColor=0b0a24">
   <img alt="Three.js r187" src="https://img.shields.io/badge/Three.js-r187-5ad8ff?logo=threedotjs&logoColor=white&labelColor=0b0a24">
   <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2-990000?logo=webgl&logoColor=white&labelColor=0b0a24">
   <img alt="Plataformas" src="https://img.shields.io/badge/iPad%20%C2%B7%20iPhone%20%C2%B7%20PC%20%C2%B7%20Mando-compatible-c9b8ff?labelColor=0b0a24">
@@ -68,6 +68,20 @@ Capturas reales del juego a 1920×1080, con la calidad **Ultra**.
 | **En tu computadora** | Mira [Ejecutarlo en tu computadora](#ejecutarlo-en-tu-computadora). |
 
 > En Render (plan gratuito) el servidor se duerme si nadie juega. La primera conexión online del día puede tardar hasta un minuto.
+
+## Novedades de la 3.18.0 · Evolución 4A
+
+- **Arranque más ligero:**
+  - Solo se cargan al principio los 2 entornos de luz necesarios. El código va minificado y cada archivo lleva su versión en la dirección, así el navegador puede guardarlo en caché un año.
+  - Medido en 3 cargas en frío: de 48 a 40 descargas y de 22,3 a 15,7 MB (−30 %).
+- **Calidad inicial según tu tarjeta gráfica, memoria y núcleos.** En automático sube de nivel si va sobrado.
+- **Desenfoque de movimiento** opcional al girar la cámara (Ajustes → NO / SUAVE / FUERTE).
+- **La lluvia moja el Valle:** suelo oscuro y brillante, y charcos con ondas que reflejan el cielo y se secan poco a poco.
+- **Sonido situado:** los enemigos suenan a la izquierda o a la derecha según dónde estén, y más bajo cuanto más lejos.
+- **Música de combate también en los capítulos**, y más intensa contra un jefe herido.
+- **La voz se ve:** el visor o el casco de quien habla se ilumina al ritmo de la frase, y los enemigos parpadean de forma natural.
+- **Sin tirones al caminar por el Valle:** el terreno de detalle se calcula en un hilo aparte. En un recorrido de prueba, el hilo principal pasó de 579 ms a 15 ms de trabajo de terreno, con la misma malla exacta.
+- **Lista para Netlify:** cabeceras de seguridad y caché, página 404 y `netlify.toml` (mira [Publicar en Netlify](#publicar-en-netlify)).
 
 ## Novedades de la 3.17.0 · Combate AAA
 
@@ -214,6 +228,23 @@ En Windows o Mac también puedes hacer doble clic en `juego/INICIAR_WINDOWS.bat`
 El orden de los módulos importa, y `build.sh` ya lo respeta.
 
 Para probar el perfil de iPad o iPhone en una computadora, añade `?apple=tablet` o `?apple=phone` a la dirección. Con `?apple=0` se desactiva.
+
+## Publicar en Netlify
+
+**Opción A · arrastrar y soltar (sin cuenta de GitHub):**
+1. Descarga `senda_netlify_3.18.0.zip` y descomprímelo.
+2. En Netlify, abre tu sitio → **Deploys**.
+3. Arrastra la carpeta descomprimida a la zona «Drag and drop». Trae `index.html`, `_headers` y `404.html`: no hay que configurar nada.
+
+**Opción B · conectar este repositorio:**
+1. En Netlify, elige **Add new site → Import an existing project → GitHub** y este repositorio.
+2. Netlify lee `netlify.toml` de la raíz: carpeta base `juego`, orden `bash netlify_dist.sh` y carpeta publicada `dist`. No hace falta cambiar nada.
+3. Cada `git push` a `main` publica la versión nueva.
+
+**Notas:**
+- `game.js` ya va compilado, minificado y firmado en el repositorio. Netlify no lo vuelve a compilar, así la firma sigue siendo válida.
+- `_headers` da caché de un año a los archivos con versión (`?v=…`). `index.html` y el manifiesto de firma se revisan en cada visita.
+- El modo online usa el servidor de Render. Pon la dirección de Netlify en su variable `ORIGINS`.
 
 ## Servidor online (Render)
 

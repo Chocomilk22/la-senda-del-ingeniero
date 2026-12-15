@@ -2,7 +2,7 @@
 
 Aventura 3D de mundo abierto que se juega en el navegador, inspirada en la vida de una ingeniera: el colegio, la universidad, el código, el trabajo, el liderazgo y el equilibrio, contados como 20 capítulos en un valle de fantasía.
 
-> Versión actual: **3.17.0** · Hecho con JavaScript y Three.js · Funciona en iPad, computadora y con mando.
+> Versión actual: **3.18.0** · Hecho con JavaScript y Three.js · Funciona en iPad, computadora y con mando.
 
 ![El Guardián de la Senda](../docs/img/protagonista.jpg)
 
