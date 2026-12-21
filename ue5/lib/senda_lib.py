@@ -53,42 +53,55 @@ def camera(name, loc, target=None, rot=None, focal=24.0):
     return c
 
 
-# ---- cola de capturas: una por vez, esperando a que el archivo exista ----
+# ---- cola de capturas: una por vez; mueve también la vista del editor a la cámara ----
 _Q = getattr(unreal, '_senda_shotq', None)
 if _Q is None:
-    _Q = {'items': [], 'cur': None, 't0': 0, 'h': None, 'done': []}
+    _Q = {'items': [], 'cur': None, 'h': None, 'log': []}
     unreal._senda_shotq = _Q
+
+
+def _log(msg):
+    try:
+        with open(os.path.join(OUT, 'shots', 'queue_log.txt'), 'a', encoding='utf-8') as f:
+            f.write(time.strftime('%H:%M:%S ') + msg + '\n')
+    except Exception:
+        pass
 
 
 def _tick(dt):
     q = unreal._senda_shotq
-    if q['cur']:
-        path, t0 = q['cur']
-        if os.path.exists(path) and time.time() - t0 > 1.5:
-            q['done'].append(os.path.basename(path)); q['cur'] = None
-        elif time.time() - t0 > 60:
-            q['done'].append('TIMEOUT ' + os.path.basename(path)); q['cur'] = None
-        return
-    if q['items']:
-        cam, path, w, h = q['items'].pop(0)
-        if os.path.exists(path):
-            os.remove(path)
-        unreal.AutomationLibrary.take_high_res_screenshot(w, h, path, camera=cam)
-        q['cur'] = (path, time.time())
-    else:
-        unreal.unregister_slate_post_tick_callback(q['h']); q['h'] = None
-        with open(os.path.join(OUT, 'shots', 'queue_done.txt'), 'w') as f:
-            f.write('\n'.join(q['done']))
+    try:
+        if q['cur']:
+            path, t0, stage = q['cur']
+            if stage == 0 and time.time() - t0 > 0.6:   # la vista ya se movió: disparar
+                cam = q['cam']
+                unreal.AutomationLibrary.take_high_res_screenshot(q['w'], q['h_'], path, camera=cam)
+                q['cur'] = (path, time.time(), 1); _log('disparo ' + os.path.basename(path))
+            elif stage == 1:
+                if os.path.exists(path) and time.time() - t0 > 1.5:
+                    _log('ok ' + os.path.basename(path)); q['cur'] = None
+                elif time.time() - t0 > 90:
+                    _log('TIMEOUT ' + os.path.basename(path)); q['cur'] = None
+            return
+        if q['items']:
+            cam, path, w, h = q['items'].pop(0)
+            if os.path.exists(path):
+                os.remove(path)
+            ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+            ues.set_level_viewport_camera_info(cam.get_actor_location(), cam.get_actor_rotation())
+            q.update(cam=cam, w=w, h_=h); q['cur'] = (path, time.time(), 0)
+            _log('vista ' + cam.get_actor_label() + ' -> ' + os.path.basename(path))
+        else:
+            unreal.unregister_slate_post_tick_callback(q['h']); q['h'] = None; _log('cola vacia')
+    except Exception as e:
+        _log('ERROR %r' % e); q['cur'] = None
 
 
 def shot(cam, name, w=1920, h=1080):
     path = os.path.join(OUT, 'shots', name + '.png')
     _Q['items'].append((cam, path, w, h))
+    _log('en cola ' + name)
     if not _Q['h']:
-        _Q['done'] = []
-        p = os.path.join(OUT, 'shots', 'queue_done.txt')
-        if os.path.exists(p):
-            os.remove(p)
         _Q['h'] = unreal.register_slate_post_tick_callback(_tick)
     return path
 
