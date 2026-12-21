@@ -1,33 +1,33 @@
-# id: 1
-# Inventario: proyecto, motor, GPU, plugins clave y contenido existente.
-import unreal
-print('motor', unreal.SystemLibrary.get_engine_version())
-print('proyecto', unreal.Paths.get_project_file_path())
-print('rhi', unreal.SystemLibrary.get_rendering_device_name() if hasattr(unreal.SystemLibrary, 'get_rendering_device_name') else '?')
-for n in ('r.DynamicGlobalIlluminationMethod', 'r.ReflectionMethod', 'r.Nanite', 'r.Shadow.Virtual.Enable', 'r.RayTracing'):
+# id: 2
+# Plugins disponibles en el motor, GPU, y prueba de captura del viewport.
+import unreal, os, glob, json, re
+eng = unreal.Paths.convert_relative_path_to_full(unreal.Paths.engine_dir())
+print('engine_dir', eng)
+want = re.compile(r'fab|metahuman|vegetation|movierender|toolset|assistant|mcp|pcg|water|geometryscript|scripting|landmass|chaosvehicle|motionmatch|poseSearch|animtoolkit|gameplaycamera|mover|statetree|smartobject|niagara', re.I)
+found = []
+for p in glob.glob(os.path.join(eng, 'Plugins', '**', '*.uplugin'), recursive=True):
+    n = os.path.splitext(os.path.basename(p))[0]
+    if want.search(n):
+        found.append((n, os.path.relpath(p, eng)))
+en = set(unreal.PluginBlueprintLibrary.get_enabled_plugin_names())
+for n, rel in sorted(found):
+    print('%s %-42s %s' % ('ON ' if n in en else 'off', n, rel))
+# GPU / RHI desde el log
+logs = glob.glob(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_log_dir()), '*.log'))
+logs.sort(key=os.path.getmtime)
+if logs:
+    for line in open(logs[-1], encoding='utf-8', errors='ignore'):
+        if re.search(r'Adapter Name|RHI.*D3D|Chosen D3D|DedicatedVideoMemory|Driver Version|GPU', line):
+            print('LOG', line.strip()[:200])
+# Módulos Python de herramientas de edición
+for m in ('toolset_registry',):
     try:
-        print(n, unreal.SystemLibrary.get_console_variable_int_value(n))
+        __import__(m); print('py-mod', m, 'OK')
     except Exception as e:
-        print(n, 'err', e)
-ar = unreal.AssetRegistryHelpers.get_asset_registry()
-assets = ar.get_assets_by_path('/Game', recursive=True)
-by = {}
-for a in assets:
-    c = str(a.asset_class_path.asset_name)
-    by.setdefault(c, []).append(str(a.package_name))
-print('assets /Game:', len(assets))
-for c, l in sorted(by.items(), key=lambda x: -len(x[1])):
-    print(' %-28s %4d  %s' % (c, len(l), ', '.join(l[:4])))
-w = unreal.EditorLevelLibrary.get_editor_world()
-print('nivel abierto', w.get_path_name() if w else None)
-acts = unreal.EditorLevelLibrary.get_all_level_actors()
-print('actores', len(acts))
-cnt = {}
-for a in acts:
-    cnt[a.get_class().get_name()] = cnt.get(a.get_class().get_name(), 0) + 1
-print(sorted(cnt.items(), key=lambda x: -x[1])[:25])
-pm = unreal.PluginBlueprintLibrary if hasattr(unreal, 'PluginBlueprintLibrary') else None
-if pm:
-    en = pm.get_enabled_plugin_names()
-    for k in ('PythonScriptPlugin', 'MetaHuman', 'MetaHumanCharacter', 'Water', 'PCG', 'Fab', 'Bridge', 'ModelingToolsEditorMode', 'GameplayAbilities', 'EnhancedInput', 'MovieRenderPipeline', 'ProceduralVegetationEditor', 'Landmass', 'Text3D'):
-        print('plugin', k, k in en)
+        print('py-mod', m, 'NO', e)
+print('BlueprintEditorLibrary', hasattr(unreal, 'BlueprintEditorLibrary'))
+print('SubobjectDataSubsystem', hasattr(unreal, 'SubobjectDataSubsystem'))
+# Captura de prueba
+shots = os.path.join(SENDA_OUT, 'shots'); os.makedirs(shots, exist_ok=True)
+unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, os.path.join(shots, 'prueba_2.png'))
+print('captura pedida', shots)
