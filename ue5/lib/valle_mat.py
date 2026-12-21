@@ -122,9 +122,9 @@ return float4(meadow, flw * (1 - rock) * (1 - dry), reeds, under);''')
         u1 = nd(unreal.MaterialExpressionLandscapeLayerCoords, -900, -1300, mapping_scale=37.0)
         u2 = nd(unreal.MaterialExpressionLandscapeLayerCoords, -900, -1200, mapping_scale=210.0)
         n1 = nd(unreal.MaterialExpressionTextureSample, -700, -1300, texture=noise_t, sampler_source=shared,
-                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
         n2 = nd(unreal.MaterialExpressionTextureSample, -700, -1150, texture=noise_t, sampler_source=shared,
-                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
         con(u1, '', n1, 'UVs'); con(u2, '', n2, 'UVs')
         bc = custom(-200, -1100, 'VariacionMacro', [('C', bc, ''), ('A', n1, 'R'), ('B', n2, 'R')],
                     'return C * lerp(0.82, 1.12, A * 0.5 + B * 0.5);', unreal.CustomMaterialOutputType.CMOT_FLOAT3)
