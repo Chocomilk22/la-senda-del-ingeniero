@@ -1,24 +1,16 @@
-# id: 19
-# Lago integrado con el terreno (el agua talla su orilla) y capturas tras compilar shaders.
-import unreal, os, sys, importlib, urllib.request
-SHA = 'af92eb0d2136481ee65c7cfadbe479fd2b29bafd'
-lib = os.path.join(SENDA_OUT, 'lib')
-def fetch(path, dst):
-    req = urllib.request.Request('https://raw.githubusercontent.com/Chocomilk22/la-senda-del-ingeniero/' + SHA + '/' + path, headers={'User-Agent': 'senda-ue5'})
-    open(dst, 'wb').write(urllib.request.urlopen(req, timeout=30).read())
-fetch('ue5/lib/senda_lib.py', os.path.join(lib, 'senda_lib.py'))
-sys.path.insert(0, lib); import senda_lib as S; importlib.reload(S); S.init(SENDA_OUT)
-lk = S.one('WaterBodyLake')
-wb = lk.get_editor_property('water_body_component')
-wb.set_editor_property('affects_landscape', True)
-for k in ('curve_settings', 'water_heightmap_settings'):
-    try:
-        v = wb.get_editor_property(k); print(k, v)
-    except Exception as e:
-        print(k, 'err', e)
-lk.set_actor_location(unreal.Vector(lk.get_actor_location().x, lk.get_actor_location().y, 40), False, False)
-unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
-S.delay_shots(240)
-for n in ('pradera', 'orilla', 'aerea'):
-    S.shot(S.one('CineCameraActor', 'CAM_' + n), 'valle_%s_19' % n)
-print('capturas diferidas 4 min')
+# id: 20
+# Inventario de lo nuevo: superficies y árboles (Hornbeam).
+import unreal
+ar = unreal.AssetRegistryHelpers.get_asset_registry()
+for a in sorted(ar.get_assets_by_path('/Game', recursive=True), key=lambda a: str(a.package_name)):
+    pn = str(a.package_name); cl = str(a.asset_class_path.asset_name)
+    if not any(k in pn for k in ('Surfaces', 'Hornbeam', 'hornbeam', 'Tree', 'tree', 'Megaplant')) or 'Bracken' in pn:
+        continue
+    if cl in ('Skeleton', 'MaterialInstanceConstant') :
+        continue
+    extra = ''
+    if cl == 'StaticMesh':
+        m = unreal.load_asset(pn); b = m.get_bounding_box()
+        extra = 'size_cm=(%.0f,%.0f,%.0f) nanite=%s lods=%d' % (b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z,
+                                                             m.get_editor_property('nanite_settings').enabled, m.get_num_lods())
+    print(cl, pn, extra)
