@@ -86,6 +86,8 @@ def _tick(dt):
                 elif time.time() - t0 > 90:
                     _log('TIMEOUT ' + os.path.basename(path)); q['cur'] = None
             return
+        if q['items'] and time.time() < q.get('not_before', 0):
+            return
         if q['items']:
             cam, path, w, h = q['items'].pop(0)
             if os.path.exists(path):
@@ -100,6 +102,11 @@ def _tick(dt):
         _log('ERROR %r' % e); q['cur'] = None
     finally:
         q['busy'] = False
+
+
+def delay_shots(seconds):
+    """Las capturas en cola esperan (p. ej. a que terminen de compilarse los shaders)."""
+    _Q['not_before'] = time.time() + seconds
 
 
 def shot(cam, name, w=1920, h=1080):
