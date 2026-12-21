@@ -10,7 +10,7 @@
 import unreal, urllib.request, os, io, time, json, traceback, contextlib
 
 _REPO = 'Chocomilk22/la-senda-del-ingeniero'
-_API = 'https://api.github.com/repos/%s/contents/ue5/cmd.py?ref=ue5' % _REPO
+_RAW = 'https://raw.githubusercontent.com/%s/ue5/ue5/cmd.py' % _REPO
 SENDA_OUT = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), 'SendaRemote')
 os.makedirs(SENDA_OUT, exist_ok=True)
 _LAST = os.path.join(SENDA_OUT, 'last_id.txt')
@@ -21,7 +21,7 @@ if _S.get('handle'):
         unreal.unregister_slate_post_tick_callback(_S['handle'])
     except Exception:
         pass
-_S.update(etag=None, t=0.0, every=15.0, handle=None)
+_S.update(last_code=None, t=0.0, every=10.0, handle=None)
 _SENDA_STATE = _S
 
 
@@ -39,17 +39,13 @@ def _status(msg):
 
 
 def _fetch():
-    req = urllib.request.Request(_API, headers={'Accept': 'application/vnd.github.raw', 'User-Agent': 'senda-ue5'})
-    if _S['etag']:
-        req.add_header('If-None-Match', _S['etag'])
-    try:
-        r = urllib.request.urlopen(req, timeout=6)
-    except urllib.error.HTTPError as e:
-        if e.code == 304:
-            return None
-        raise
-    _S['etag'] = r.headers.get('ETag')
-    return r.read().decode('utf-8')
+    # descarga directa (sin límite de la API); el parámetro t evita la caché
+    req = urllib.request.Request(_RAW + '?t=%d' % int(time.time() * 1000), headers={'User-Agent': 'senda-ue5', 'Cache-Control': 'no-cache'})
+    code = urllib.request.urlopen(req, timeout=8).read().decode('utf-8')
+    if code == _S.get('last_code'):
+        return None
+    _S['last_code'] = code
+    return code
 
 
 def _run(code, cid):

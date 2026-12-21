@@ -3,8 +3,9 @@
 import unreal, os, sys, importlib, urllib.request
 lib = os.path.join(SENDA_OUT, 'lib')
 def fetch(path, dst):
-    req = urllib.request.Request('https://api.github.com/repos/Chocomilk22/la-senda-del-ingeniero/contents/' + path + '?ref=ue5',
-                                 headers={'Accept': 'application/vnd.github.raw', 'User-Agent': 'senda-ue5'})
+    import time
+    req = urllib.request.Request('https://raw.githubusercontent.com/Chocomilk22/la-senda-del-ingeniero/ue5/' + path + '?t=%d' % int(time.time() * 1000),
+                                 headers={'User-Agent': 'senda-ue5'})
     open(dst, 'wb').write(urllib.request.urlopen(req, timeout=30).read())
 for n in ('senda_lib.py', 'valle_mat.py'):
     fetch('ue5/lib/' + n, os.path.join(lib, n))
