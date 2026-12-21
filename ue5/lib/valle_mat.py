@@ -65,7 +65,10 @@ def build_material(biome_tex, grass_types):
 
     def custom(x, y, name, inputs, code, otype=unreal.CustomMaterialOutputType.CMOT_FLOAT4):
         c = nd(unreal.MaterialExpressionCustom, x, y, code=code, output_type=otype, description=name)
-        c.set_editor_property('inputs', [unreal.CustomInput(input_name=n) for n, _, _ in inputs])
+        ins = []
+        for n, _, _ in inputs:
+            ci = unreal.CustomInput(); ci.set_editor_property('input_name', n); ins.append(ci)
+        c.set_editor_property('inputs', ins)
         for n, e, o in inputs:
             con(e, o, c, n)
         return c
@@ -131,7 +134,10 @@ return float4(meadow, flw * (1 - rock) * (1 - dry), reeds, under);''')
         MEL.connect_material_property(mask(orm, ch, -200, 400 + (0 if ch == 'r' else 100)), '', prop)
     # hierba automática
     go = nd(unreal.MaterialExpressionLandscapeGrassOutput, -200, 1900)
-    go.set_editor_property('grass_types', [unreal.GrassInput(name=n, grass_type=g) for n, g in grass_types])
+    gis = []
+    for n, g in grass_types:
+        gi = unreal.GrassInput(); gi.set_editor_property('name', n); gi.set_editor_property('grass_type', g); gis.append(gi)
+    go.set_editor_property('grass_types', gis)
     for (n, g), ch in zip(grass_types, 'rgba'):
         con(mask(gw, ch, -600, 2000 + 'rgba'.index(ch) * 100), '', go, n)
     MEL.recompile_material(m)
