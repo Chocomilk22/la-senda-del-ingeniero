@@ -1,4 +1,4 @@
-# id: 6
+# id: 7
 # Esculpe el Valle: descarga el heightmap (16 bits en R/G), lo pasa a un render
 # target verificado píxel a píxel, lo importa al Landscape, comprueba ida y vuelta
 # y saca dos capturas (pradera y vista aérea).
@@ -25,7 +25,6 @@ tex.set_editor_property('filter', unreal.TextureFilter.TF_NEAREST)
 tex.set_editor_property('mip_gen_settings', unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
 tex.set_editor_property('never_stream', True)
 tex.set_editor_property('power_of_two_mode', unreal.TexturePowerOfTwoSetting.NONE)
-tex.post_edit_change()
 print('textura', tex.blueprint_get_size_x(), tex.blueprint_get_size_y())
 
 def rt_new():
@@ -75,7 +74,7 @@ if ok:
         cc.set_editor_property('focus_settings', fs)
         unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, os.path.join(shots, name + '.png'), camera=c)
         return c
-    cam('valle_pradera_6', unreal.Vector(-15000, 12000, 1500), unreal.Rotator(0, -4, -40))
-    cam('valle_aerea_6', unreal.Vector(-75000, 70000, 32000), unreal.Rotator(0, -20, -43))
+    cam('valle_pradera_7', unreal.Vector(-15000, 12000, 1500), unreal.Rotator(0, -4, -40))
+    cam('valle_aerea_7', unreal.Vector(-75000, 70000, 32000), unreal.Rotator(0, -20, -43))
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
     print('capturas pedidas y nivel guardado')
