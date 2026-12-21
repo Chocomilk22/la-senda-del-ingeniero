@@ -70,13 +70,16 @@ def _log(msg):
 
 def _tick(dt):
     q = unreal._senda_shotq
+    if q.get('busy'):
+        return   # la captura puede volver a llamar al tick desde dentro: no reentrar
+    q['busy'] = True
     try:
         if q['cur']:
             path, t0, stage = q['cur']
             if stage == 0 and time.time() - t0 > 0.6:   # la vista ya se movió: disparar
                 cam = q['cam']
-                unreal.AutomationLibrary.take_high_res_screenshot(q['w'], q['h_'], path, camera=cam)
                 q['cur'] = (path, time.time(), 1); _log('disparo ' + os.path.basename(path))
+                unreal.AutomationLibrary.take_high_res_screenshot(q['w'], q['h_'], path, camera=cam)
             elif stage == 1:
                 if os.path.exists(path) and time.time() - t0 > 1.5:
                     _log('ok ' + os.path.basename(path)); q['cur'] = None
@@ -95,6 +98,8 @@ def _tick(dt):
             unreal.unregister_slate_post_tick_callback(q['h']); q['h'] = None; _log('cola vacia')
     except Exception as e:
         _log('ERROR %r' % e); q['cur'] = None
+    finally:
+        q['busy'] = False
 
 
 def shot(cam, name, w=1920, h=1080):
