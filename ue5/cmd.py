@@ -1,7 +1,7 @@
-# id: 22
+# id: 23
 # Recompila el material del terreno (ORM como Masks), rehace la instancia con las texturas CC0 y vuelve a capturar.
 import unreal, os, sys, importlib, urllib.request
-SHA = '135bed049b1e2b2185e1d5ec8360914e02e6cfb7'
+SHA = '9a380750314e20bf085a22a4142fa21069e83a60'
 lib = os.path.join(SENDA_OUT, 'lib')
 def fetch(path, dst):
     req = urllib.request.Request('https://raw.githubusercontent.com/Chocomilk22/la-senda-del-ingeniero/' + SHA + '/' + path, headers={'User-Agent': 'senda-ue5'})
@@ -30,5 +30,5 @@ for p in S.actors('LandscapeStreamingProxy'):
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 S.delay_shots(360)
 for n in ('pradera', 'orilla', 'aerea'):
-    S.shot(S.one('CineCameraActor', 'CAM_' + n), 'valle_%s_22' % n)
+    S.shot(S.one('CineCameraActor', 'CAM_' + n), 'valle_%s_23' % n)
 print('ok; capturas diferidas 6 min')
