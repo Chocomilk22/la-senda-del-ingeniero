@@ -1,24 +1,31 @@
-# id: 3
-# Activa plugins para el corte vertical y lista las herramientas de EditorToolset.
-import unreal, os, json, glob
-proj = unreal.Paths.convert_relative_path_to_full(unreal.Paths.get_project_file_path())
-d = json.load(open(proj, encoding='utf-8'))
-have = {p['Name'] for p in d.get('Plugins', [])}
-add = ['ToolsetRegistry', 'EditorToolset', 'PCGToolset', 'NiagaraToolsets', 'StateTreeToolset',
-       'MetaHumanCharacter', 'PoseSearch', 'MovieRenderPipeline', 'ProceduralVegetationEditor',
-       'PCGGeometryScriptInterop']
-for n in add:
-    if n not in have:
-        d.setdefault('Plugins', []).append({'Name': n, 'Enabled': True})
-json.dump(d, open(proj, 'w', encoding='utf-8'), indent='\t')
-print('uproject plugins:', [p['Name'] for p in d['Plugins']])
-
+# id: 4
+# Comprueba motor (copia del launcher), plugins cargados y herramientas registradas.
+import unreal, os, glob
 eng = unreal.Paths.convert_relative_path_to_full(unreal.Paths.engine_dir())
-for plug in ('ToolsetRegistry', 'Toolsets/EditorToolset'):
-    base = os.path.join(eng, 'Plugins', 'Experimental', plug)
-    for p in sorted(glob.glob(os.path.join(base, '**', '*.py'), recursive=True))[:80]:
-        print('py', os.path.relpath(p, base))
-    for p in sorted(glob.glob(os.path.join(base, 'Source', '**', '*.h'), recursive=True)):
-        n = os.path.basename(p)
-        if 'Tool' in n:
-            print('h', os.path.relpath(p, base))
+print('engine_dir', eng)
+en = set(unreal.PluginBlueprintLibrary.get_enabled_plugin_names())
+for k in ('Fab', 'Bridge', 'MegascansPlugin', 'ToolsetRegistry', 'EditorToolset', 'PCGToolset', 'NiagaraToolsets',
+          'StateTreeToolset', 'MetaHumanCharacter', 'PoseSearch', 'MovieRenderPipeline', 'ProceduralVegetationEditor',
+          'PCGGeometryScriptInterop', 'PythonScriptPlugin', 'Water', 'PCG'):
+    print('plugin %-28s %s' % (k, k in en))
+try:
+    import toolset_registry
+    print('toolset_registry', [n for n in dir(toolset_registry) if not n.startswith('_')][:40])
+except Exception as e:
+    print('toolset_registry NO', e)
+sub = None
+if hasattr(unreal, 'ToolsetRegistrySubsystem'):
+    for get in (unreal.get_editor_subsystem, unreal.get_engine_subsystem):
+        try:
+            sub = get(unreal.ToolsetRegistrySubsystem)
+            if sub:
+                break
+        except Exception as e:
+            print('subsystem err', e)
+print('subsystem', sub)
+if sub:
+    print([m for m in dir(sub) if not m.startswith('_')][:60])
+names = sorted(n for n in dir(unreal) if n.endswith('Tools') or n.endswith('Toolset'))
+print('clases *Tools/*Toolset en unreal:', len(names))
+print(', '.join(names))
+print('Fab.uplugin', glob.glob(os.path.join(eng, 'Plugins', '**', 'Fab.uplugin'), recursive=True))
