@@ -3,14 +3,15 @@
 # Pega en la consola Python del editor (Output Log → "Python"):
 #   import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/Chocomilk22/la-senda-del-ingeniero/ue5/ue5/boot.py').read())
 #
-# Mientras el editor esté abierto, cada ~15 s mira ue5/cmd.py del repo (rama ue5).
+# Mientras el editor esté abierto, cada ~70 s mira ue5/cmd.py del repo (rama ue5).
 # Si su primera línea trae un número nuevo ("# id: N"), lo ejecuta una vez y deja
 # el resultado en <Proyecto>/Saved/SendaRemote/result_N.txt.
 # Para pararlo: senda_stop()   ·   No se instala nada ni queda activo al cerrar el editor.
 import unreal, urllib.request, os, io, time, json, traceback, contextlib
 
 _REPO = 'Chocomilk22/la-senda-del-ingeniero'
-_RAW = 'https://raw.githubusercontent.com/%s/ue5/ue5/cmd.py' % _REPO
+_SHA_URL = 'https://api.github.com/repos/%s/commits/ue5' % _REPO
+_RAW = 'https://raw.githubusercontent.com/%s/{sha}/ue5/cmd.py' % _REPO
 SENDA_OUT = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), 'SendaRemote')
 os.makedirs(SENDA_OUT, exist_ok=True)
 _LAST = os.path.join(SENDA_OUT, 'last_id.txt')
@@ -21,7 +22,7 @@ if _S.get('handle'):
         unreal.unregister_slate_post_tick_callback(_S['handle'])
     except Exception:
         pass
-_S.update(last_code=None, t=0.0, every=10.0, handle=None)
+_S.update(sha=None, t=0.0, every=70.0, handle=None)
 _SENDA_STATE = _S
 
 
@@ -39,12 +40,15 @@ def _status(msg):
 
 
 def _fetch():
-    # descarga directa (sin límite de la API); el parámetro t evita la caché
-    req = urllib.request.Request(_RAW + '?t=%d' % int(time.time() * 1000), headers={'User-Agent': 'senda-ue5', 'Cache-Control': 'no-cache'})
-    code = urllib.request.urlopen(req, timeout=8).read().decode('utf-8')
-    if code == _S.get('last_code'):
+    # 1) último commit de la rama ue5 (solo el hash; ~1 consulta por minuto, dentro del límite de GitHub)
+    # 2) cmd.py de ese commit exacto: nunca llega una copia vieja
+    req = urllib.request.Request(_SHA_URL, headers={'Accept': 'application/vnd.github.sha', 'User-Agent': 'senda-ue5'})
+    sha = urllib.request.urlopen(req, timeout=8).read().decode().strip()
+    if sha == _S.get('sha'):
         return None
-    _S['last_code'] = code
+    req = urllib.request.Request(_RAW.format(sha=sha), headers={'User-Agent': 'senda-ue5'})
+    code = urllib.request.urlopen(req, timeout=8).read().decode('utf-8')
+    _S['sha'] = sha
     return code
 
 
