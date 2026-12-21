@@ -1,10 +1,10 @@
-# id: 17
+# id: 18
 # Material del terreno + hierba automática, aplicado al Landscape; capturas.
 import unreal, os, sys, importlib, urllib.request
 lib = os.path.join(SENDA_OUT, 'lib')
+SHA = 'd51727c20bad89bbcd9cfe55b2767a3bdebe894c'  # commit fijo: sin cachés viejas
 def fetch(path, dst):
-    import time
-    req = urllib.request.Request('https://raw.githubusercontent.com/Chocomilk22/la-senda-del-ingeniero/ue5/' + path + '?t=%d' % int(time.time() * 1000),
+    req = urllib.request.Request('https://raw.githubusercontent.com/Chocomilk22/la-senda-del-ingeniero/' + SHA + '/' + path,
                                  headers={'User-Agent': 'senda-ue5'})
     open(dst, 'wb').write(urllib.request.urlopen(req, timeout=30).read())
 for n in ('senda_lib.py', 'valle_mat.py'):
@@ -45,6 +45,6 @@ for p in S.actors('LandscapeStreamingProxy'):
 print('material aplicado', m.get_path_name())
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 cl = S.camera('orilla', (9000, -6500, 300), target=(15000, -15000, 0), focal=30)
-S.shot(S.one('CineCameraActor', 'CAM_pradera'), 'valle_pradera_17')
-S.shot(cl, 'valle_orilla_17')
-S.shot(S.one('CineCameraActor', 'CAM_aerea'), 'valle_aerea_17')
+S.shot(S.one('CineCameraActor', 'CAM_pradera'), 'valle_pradera_18')
+S.shot(cl, 'valle_orilla_18')
+S.shot(S.one('CineCameraActor', 'CAM_aerea'), 'valle_aerea_18')
