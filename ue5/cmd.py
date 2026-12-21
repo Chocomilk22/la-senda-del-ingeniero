@@ -1,4 +1,4 @@
-# id: 16
+# id: 17
 # Material del terreno + hierba automática, aplicado al Landscape; capturas.
 import unreal, os, sys, importlib, urllib.request
 lib = os.path.join(SENDA_OUT, 'lib')
@@ -45,6 +45,6 @@ for p in S.actors('LandscapeStreamingProxy'):
 print('material aplicado', m.get_path_name())
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 cl = S.camera('orilla', (9000, -6500, 300), target=(15000, -15000, 0), focal=30)
-S.shot(S.one('CineCameraActor', 'CAM_pradera'), 'valle_pradera_16')
-S.shot(cl, 'valle_orilla_16')
-S.shot(S.one('CineCameraActor', 'CAM_aerea'), 'valle_aerea_16')
+S.shot(S.one('CineCameraActor', 'CAM_pradera'), 'valle_pradera_17')
+S.shot(cl, 'valle_orilla_17')
+S.shot(S.one('CineCameraActor', 'CAM_aerea'), 'valle_aerea_17')
