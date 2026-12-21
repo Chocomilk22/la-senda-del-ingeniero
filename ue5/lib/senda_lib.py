@@ -83,7 +83,7 @@ def _tick(dt):
             elif stage == 1:
                 if os.path.exists(path) and time.time() - t0 > 1.5:
                     _log('ok ' + os.path.basename(path)); q['cur'] = None
-                elif time.time() - t0 > 90:
+                elif time.time() - t0 > 400:
                     _log('TIMEOUT ' + os.path.basename(path)); q['cur'] = None
             return
         if q['items'] and time.time() < q.get('not_before', 0):

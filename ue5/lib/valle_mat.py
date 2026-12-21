@@ -45,7 +45,7 @@ def build_material(biome_tex, grass_types):
     y = -1000
     for k in ('G', 'F', 'S', 'R'):
         for ch, st in (('B', unreal.MaterialSamplerType.SAMPLERTYPE_COLOR), ('N', unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL),
-                       ('ORM', unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)):
+                       ('ORM', unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)):
             t = _tex(SURF[k] + ch)
             s = nd(unreal.MaterialExpressionTextureSampleParameter2D, -1800, y, parameter_name=k + '_' + ch, texture=t,
                    sampler_type=st, sampler_source=shared, group=k)
